@@ -4,51 +4,124 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GameProdTools — Free Tools for Game Producers</title>
-  <meta name="description" content="A growing suite of free, no-login web tools for game producers and project managers. Jira time converters, sprint calculators, CSV helpers, and more.">
+  <meta name="description" content="A growing suite of free, no-login web tools for game producers and project managers. Jira time converters, allocation calculators, sprint planners, and more. Paste in, copy out.">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #0f1117; --surface: #1a1d27; --border: #2e3350;
-      --accent: #4f6ef7; --text: #e2e4f0; --muted: #7b82a8;
-      --radius: 8px; --font: 'Segoe UI', system-ui, sans-serif;
+      --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a; --border: #2e3350;
+      --accent: #4f6ef7; --accent-hover: #6b85ff; --text: #e2e4f0; --muted: #7b82a8;
+      --radius: 8px; --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
     }
-    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
-    header { border-bottom: 1px solid var(--border); padding: 14px 24px; }
-    .logo { font-weight: 700; font-size: 0.95rem; color: var(--muted); letter-spacing: 0.04em; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; }
+    a { color: var(--accent); text-decoration: none; }
+
+    header { border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; }
+    .logo { font-weight: 700; font-size: 1rem; color: var(--muted); letter-spacing: 0.04em; }
     .logo span { color: var(--text); }
-    .container { max-width: 860px; margin: 0 auto; padding: 56px 24px 80px; }
-    h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 10px; }
-    .subtitle { color: var(--muted); margin-bottom: 48px; max-width: 540px; line-height: 1.6; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+
+    .container { max-width: 900px; margin: 0 auto; padding: 56px 24px 80px; }
+    h1 { font-size: 1.9rem; font-weight: 700; margin-bottom: 10px; }
+    .subtitle { color: var(--muted); margin-bottom: 48px; max-width: 540px; font-size: 0.95rem; line-height: 1.7; }
+
+    .section-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; margin-bottom: 14px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-bottom: 48px; }
+
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 24px; text-decoration: none; color: var(--text);
-      transition: border-color 0.15s, transform 0.1s;
-      display: block;
+      padding: 22px 22px 18px; text-decoration: none; color: var(--text);
+      transition: border-color 0.15s, transform 0.1s; display: flex; flex-direction: column;
     }
     .card:hover { border-color: var(--accent); transform: translateY(-2px); }
-    .card-icon { font-size: 1.5rem; margin-bottom: 12px; }
-    .card h2 { font-size: 0.95rem; font-weight: 600; margin-bottom: 6px; }
-    .card p { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
-    .card .tag { display: inline-block; margin-top: 12px; font-size: 0.72rem; color: var(--accent); background: rgba(79,110,247,0.1); border-radius: 20px; padding: 2px 10px; }
+    .card-icon { font-size: 1.4rem; margin-bottom: 12px; }
+    .card h2 { font-size: 0.92rem; font-weight: 600; margin-bottom: 6px; line-height: 1.4; }
+    .card p { font-size: 0.8rem; color: var(--muted); line-height: 1.55; flex: 1; }
+    .card-tags { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+    .tag { font-size: 0.7rem; color: var(--accent); background: rgba(79,110,247,0.1); border-radius: 20px; padding: 2px 9px; }
+
+    .card.coming-soon { opacity: 0.5; cursor: default; pointer-events: none; }
+    .card.coming-soon .card-icon::after { content: ' '; }
+
     footer { border-top: 1px solid var(--border); padding: 24px; text-align: center; color: var(--muted); font-size: 0.8rem; }
   </style>
 </head>
 <body>
-<header><span class="logo">Game<span>Prod</span>Tools</span></header>
+<header>
+  <span class="logo">Game<span>Prod</span>Tools</span>
+  <span style="font-size:0.8rem;color:var(--muted);">gameprodtools.com</span>
+</header>
+
 <div class="container">
   <h1>Tools for game producers</h1>
-  <p class="subtitle">Free, no-login utilities for the day-to-day of production — Jira formats, sprint maths, CSV helpers, and more. Paste in, copy out.</p>
+  <p class="subtitle">Free, no-login utilities built for the day-to-day of game production. Jira formats, allocation maths, sprint planning, localisation estimates. Paste in, copy out — nothing to install.</p>
+
+  <div class="section-label">Available now</div>
   <div class="grid">
+
     <a class="card" href="/jira-time-converter/">
       <div class="card-icon">⏱</div>
       <h2>Jira Time Format Converter</h2>
-      <p>Convert 1w 2d 3h 30m to hours, decimal days, or minutes. Supports bulk conversion.</p>
-      <span class="tag">Jira</span>
+      <p>Convert 1w 2d 3h 30m to hours, decimal days, or minutes. Bidirectional. Paste a full column, get a full column back.</p>
+      <div class="card-tags"><span class="tag">Jira</span><span class="tag">Time</span></div>
     </a>
-    <!-- more tools will appear here -->
+
+    <a class="card" href="/multi-project-allocation/">
+      <div class="card-icon">📊</div>
+      <h2>Multi-Project Allocation Calculator</h2>
+      <p>Map your team across projects with allocation % and role-based efficiency rates. See true effective capacity per project per sprint.</p>
+      <div class="card-tags"><span class="tag">Capacity</span><span class="tag">Planning</span><span class="tag">Sprint</span></div>
+    </a>
+
+  </div>
+
+  <div class="section-label">Coming soon</div>
+  <div class="grid">
+
+    <div class="card coming-soon">
+      <div class="card-icon">📅</div>
+      <h2>Working Days Calculator</h2>
+      <p>Count business days between dates or add working days to a date. UK bank holidays included, custom studio shutdowns supported.</p>
+      <div class="card-tags"><span class="tag">Dates</span><span class="tag">Milestones</span></div>
+    </div>
+
+    <div class="card coming-soon">
+      <div class="card-icon">🌍</div>
+      <h2>Localisation Cost Estimator</h2>
+      <p>Enter word count and target languages, get a cost range at current market rates per language pair.</p>
+      <div class="card-tags"><span class="tag">Localisation</span><span class="tag">Budget</span></div>
+    </div>
+
+    <div class="card coming-soon">
+      <div class="card-icon">🐛</div>
+      <h2>Bug Burn Rate Calculator</h2>
+      <p>Given open bug count, daily close rate, and target ship date — will you make it? Instant go/no-go readiness signal.</p>
+      <div class="card-tags"><span class="tag">QA</span><span class="tag">Release</span></div>
+    </div>
+
+    <div class="card coming-soon">
+      <div class="card-icon">📥</div>
+      <h2>Jira CSV Import Builder</h2>
+      <p>Build a correctly formatted Jira bulk-import CSV without wrestling with column names. Paste your data, download the file.</p>
+      <div class="card-tags"><span class="tag">Jira</span><span class="tag">Import</span></div>
+    </div>
+
+    <div class="card coming-soon">
+      <div class="card-icon">🔢</div>
+      <h2>Story Points ↔ Hours</h2>
+      <p>Convert between story points and hours using your team's actual velocity. Bulk conversion supported.</p>
+      <div class="card-tags"><span class="tag">Jira</span><span class="tag">Estimation</span></div>
+    </div>
+
+    <div class="card coming-soon">
+      <div class="card-icon">📐</div>
+      <h2>Localisation String Expansion</h2>
+      <p>See how much your UI text will grow in each target language. Plan UI budgets before strings are translated.</p>
+      <div class="card-tags"><span class="tag">Localisation</span><span class="tag">UI</span></div>
+    </div>
+
   </div>
 </div>
-<footer>GameProdTools — free tools for game producers and project managers.</footer>
+
+<footer>GameProdTools — free tools for game producers and project managers. No login, no accounts, no nonsense.</footer>
 </body>
 </html>

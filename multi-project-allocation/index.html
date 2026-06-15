@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multi-Project Allocation Calculator — GameProdTools</title>
+  <meta name="description" content="Calculate true team capacity across multiple projects. Set allocation percentages and role-based efficiency rates to see effective capacity per project per sprint. Free tool for game producers.">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3350;
+      --accent: #4f6ef7;
+      --accent-hover: #6b85ff;
+      --text: #e2e4f0;
+      --muted: #7b82a8;
+      --success: #3ecf8e;
+      --warn: #f5a623;
+      --error: #f66;
+      --radius: 8px;
+      --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'SF Mono', 'Fira Code', monospace;
+    }
+
+    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; }
+    a { color: var(--accent); text-decoration: none; }
+
+    header { border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; gap: 16px; }
+    .logo { font-weight: 700; font-size: 0.95rem; color: var(--muted); letter-spacing: 0.04em; }
+    .logo span { color: var(--text); }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 48px 24px 80px; }
+    h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 8px; }
+    .subtitle { color: var(--muted); margin-bottom: 32px; font-size: 0.95rem; max-width: 600px; }
+
+    /* Settings */
+    .settings {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 20px; display: flex; gap: 28px; align-items: center; flex-wrap: wrap; margin-bottom: 24px;
+    }
+    .settings label { font-size: 0.85rem; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+    .settings input[type="number"] {
+      width: 58px; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 5px; color: var(--text); padding: 4px 8px; font-size: 0.875rem; text-align: center;
+    }
+    .settings input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .settings-note { margin-left: auto; font-size: 0.78rem; color: var(--muted); }
+
+    /* Table wrapper */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; min-width: 600px; }
+
+    thead tr { background: var(--surface2); }
+    th { padding: 0; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); font-weight: 600; white-space: nowrap; }
+    th:last-child { border-right: none; }
+    td { border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: 0; }
+    td:last-child { border-right: none; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(79,110,247,0.04); }
+
+    .th-inner { padding: 10px 12px; display: flex; align-items: center; gap: 6px; }
+    .th-label { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* Editable project name in header */
+    .proj-name-input {
+      background: transparent; border: none; color: var(--text); font-size: 0.875rem; font-weight: 600;
+      font-family: var(--font); width: 100px; padding: 0; outline: none; cursor: text;
+    }
+    .proj-name-input:focus { border-bottom: 1px solid var(--accent); }
+
+    /* Remove buttons */
+    .remove-btn {
+      background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.85rem;
+      padding: 0 2px; line-height: 1; border-radius: 3px; transition: color 0.15s;
+      opacity: 0.4;
+    }
+    .remove-btn:hover { color: var(--error); opacity: 1; }
+
+    /* Cell inputs */
+    .cell-input {
+      background: transparent; border: none; color: var(--text); font-family: var(--font);
+      font-size: 0.875rem; padding: 10px 12px; width: 100%; outline: none;
+      transition: background 0.1s;
+    }
+    .cell-input:focus { background: rgba(79,110,247,0.08); }
+    .cell-input[type="number"] { text-align: center; font-family: var(--mono); }
+    .cell-input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+
+    select.cell-input { cursor: pointer; }
+    select.cell-input option { background: var(--surface2); }
+
+    /* Allocation % input */
+    .alloc-input {
+      background: transparent; border: none; color: var(--text); font-family: var(--mono);
+      font-size: 0.875rem; padding: 10px 8px; width: 72px; text-align: center; outline: none;
+      transition: background 0.1s;
+    }
+    .alloc-input:focus { background: rgba(79,110,247,0.08); }
+    .alloc-input::-webkit-inner-spin-button { opacity: 0.3; }
+
+    /* Total & status cells */
+    .total-cell { padding: 10px 12px; font-family: var(--mono); font-size: 0.85rem; text-align: center; white-space: nowrap; }
+    .status-cell { padding: 10px 10px; text-align: center; font-size: 0.9rem; }
+
+    .ok   { color: var(--success); }
+    .warn { color: var(--warn); }
+    .over { color: var(--error); }
+
+    /* Summary footer row */
+    tfoot tr { background: var(--surface2); border-top: 2px solid var(--border); }
+    tfoot td { padding: 10px 12px; font-size: 0.82rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
+    tfoot .proj-summary { font-family: var(--mono); color: var(--text); font-size: 0.85rem; text-align: center; }
+
+    /* Table action buttons */
+    .table-actions { display: flex; gap: 10px; margin-bottom: 28px; }
+    .btn { background: var(--accent); color: #fff; border: none; border-radius: var(--radius); padding: 9px 18px; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn.secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.success { background: var(--success); color: #0f1117; }
+    .btn.sm { padding: 6px 12px; font-size: 0.8rem; }
+
+    /* Output cards */
+    .output-section { margin-bottom: 40px; }
+    .output-section h2 { font-size: 1.05rem; font-weight: 600; margin-bottom: 16px; }
+
+    .proj-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .proj-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .proj-card-name { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; font-weight: 600; }
+    .proj-card-hours { font-size: 1.6rem; font-weight: 700; font-family: var(--mono); line-height: 1; margin-bottom: 4px; }
+    .proj-card-days { font-size: 0.82rem; color: var(--muted); margin-bottom: 14px; }
+    .proj-card-people { font-size: 0.8rem; color: var(--muted); }
+    .proj-card-person { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid var(--border); }
+    .proj-card-person:last-child { border-bottom: none; }
+    .proj-card-person span:last-child { font-family: var(--mono); color: var(--text); }
+
+    .copy-row { display: flex; gap: 8px; margin-top: 12px; }
+
+    .summary-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 20px; display: flex; gap: 32px; flex-wrap: wrap;
+    }
+    .summary-stat { }
+    .summary-stat .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+    .summary-stat .value { font-size: 1.2rem; font-weight: 700; font-family: var(--mono); }
+    .summary-stat .value.warn { color: var(--warn); }
+    .summary-stat .value.over { color: var(--error); }
+
+    hr { border: none; border-top: 1px solid var(--border); margin: 48px 0 36px; }
+    h2.prose-h { font-size: 1.05rem; font-weight: 600; margin-bottom: 16px; }
+    .prose p { color: var(--muted); font-size: 0.9rem; margin-bottom: 12px; }
+    .prose ul { color: var(--muted); font-size: 0.9rem; padding-left: 20px; margin-bottom: 12px; }
+    .prose li { margin-bottom: 6px; }
+    code { font-family: var(--mono); background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 0.85em; }
+
+    .faq { display: flex; flex-direction: column; gap: 20px; }
+    .faq h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 6px; }
+    .faq p { color: var(--muted); font-size: 0.9rem; }
+
+    footer { border-top: 1px solid var(--border); padding: 24px; text-align: center; color: var(--muted); font-size: 0.8rem; }
+
+    .col-name  { min-width: 140px; }
+    .col-role  { min-width: 150px; }
+    .col-rate  { min-width: 80px; }
+    .col-hours { min-width: 80px; }
+    .col-alloc { min-width: 90px; }
+    .col-total { min-width: 80px; }
+    .col-status{ width: 40px; }
+    .col-remove{ width: 36px; }
+
+    .add-proj-th { padding: 8px; }
+    .add-proj-btn { background: none; border: 1px dashed var(--border); color: var(--muted); border-radius: 5px; padding: 4px 10px; cursor: pointer; font-size: 0.8rem; white-space: nowrap; transition: all 0.15s; }
+    .add-proj-btn:hover { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="logo">Game<span>Prod</span>Tools</span>
+  <a href="/" style="font-size:0.85rem;color:var(--muted);">← All tools</a>
+</header>
+
+<div class="container">
+  <h1>Multi-Project Allocation Calculator</h1>
+  <p class="subtitle">Map your team across projects, set role-based efficiency rates, and instantly see true effective capacity per project per sprint. Edit directly in the table.</p>
+
+  <div class="settings">
+    <label>Hours per day <input type="number" id="hoursPerDay" value="8" min="1" max="24" step="0.5"></label>
+    <label>Sprint length <input type="number" id="sprintDays" value="10" min="1" max="30"> days</label>
+    <span class="settings-note">Changes update results instantly</span>
+  </div>
+
+  <div class="table-wrap">
+    <table id="alloc-table">
+      <thead id="thead"></thead>
+      <tbody id="tbody"></tbody>
+      <tfoot id="tfoot"></tfoot>
+    </table>
+  </div>
+
+  <div class="table-actions">
+    <button class="btn secondary sm" onclick="addPerson()">+ Add person</button>
+    <button class="btn secondary sm" onclick="addProject()">+ Add project</button>
+    <button class="btn secondary sm" onclick="copyTable(this)">Copy as text</button>
+  </div>
+
+  <div class="output-section">
+    <h2>Capacity this sprint</h2>
+    <div class="proj-cards" id="proj-cards"></div>
+    <div class="summary-box" id="summary-box"></div>
+  </div>
+
+  <hr>
+
+  <h2 class="prose-h">How it works</h2>
+  <div class="prose" style="margin-bottom:32px;">
+    <p>Each person's <strong>effective hours per project</strong> is calculated as:</p>
+    <p><code>Weekly hours × (Sprint days ÷ 5) × Allocation % × Efficiency rate</code></p>
+    <p>The <strong>efficiency rate</strong> accounts for role overhead — a lead or director spending time in reviews, planning, and stakeholder management has less heads-down capacity than their raw hours suggest. Rates are pre-filled per role but are fully editable: click the rate cell and type your own value.</p>
+    <ul>
+      <li>Rename projects by clicking their column headers</li>
+      <li>Add or remove people and projects with the buttons below the table</li>
+      <li>Allocation % across all projects for one person should ideally total 100% — the Status column flags over- or under-allocation</li>
+      <li>Use <strong>Copy as text</strong> to paste the full table into Slack, Confluence, or a spreadsheet</li>
+    </ul>
+  </div>
+
+  <h2 class="prose-h" style="margin-bottom:16px;">Default efficiency rates by role</h2>
+  <div class="prose" style="margin-bottom:40px;">
+    <p>These are starting points based on common game studio patterns. Adjust them to match your team's reality.</p>
+    <ul>
+      <li><strong>Lead / Director (×0.60)</strong> — Heavy meeting load, stakeholder management, unblocking others</li>
+      <li><strong>Senior (×0.85)</strong> — Some mentoring and review overhead</li>
+      <li><strong>Mid (×1.00)</strong> — Baseline reference point</li>
+      <li><strong>Junior (×0.80)</strong> — Learning curve, more frequent check-ins needed</li>
+      <li><strong>QA Lead (×0.70)</strong> — Test planning, reporting, triage overhead</li>
+      <li><strong>QA (×0.90)</strong> — Mostly execution with some documentation overhead</li>
+      <li><strong>Producer (×0.50)</strong> — Primarily coordination; limited direct output capacity</li>
+      <li><strong>Artist / Designer (×1.00)</strong> — Assumed full creative output time</li>
+      <li><strong>Contractor (×1.00)</strong> — Assumed focused delivery, no overhead</li>
+    </ul>
+  </div>
+
+  <hr>
+
+  <h2 class="prose-h" style="margin-bottom:20px;">Frequently asked questions</h2>
+  <div class="faq">
+    <div>
+      <h3>What's the difference between allocation and efficiency rate?</h3>
+      <p>Allocation (%) is the share of someone's time nominally assigned to a project. Efficiency rate is a multiplier that discounts raw time for role overhead. A senior engineer allocated 100% to a project at 0.85× rate has 34 effective hours in a 5-day, 8h/day sprint — not 40 — because roughly 6 hours are absorbed by code reviews, planning, and ad-hoc support.</p>
+    </div>
+    <div>
+      <h3>Can someone be allocated across more than 3 projects?</h3>
+      <p>Yes — add as many projects as you need with the + Add project button. Keep in mind that context-switching overhead isn't fully captured by the efficiency rate alone; someone split across 4+ projects often performs worse than the numbers suggest.</p>
+    </div>
+    <div>
+      <h3>What does the status indicator mean?</h3>
+      <p>✓ green = total allocation is between 90–100%. ⚠ amber = under-allocated (below 80%) or close to over (95–105%). ✗ red = over 100% allocated, which means the schedule assumptions are unrealistic and need resolving before sprint planning.</p>
+    </div>
+    <div>
+      <h3>Can I use this for contractors billed at different hourly rates?</h3>
+      <p>The tool focuses on time capacity rather than cost. For contractors with different weekly hours, set their Hrs/Wk to reflect their actual contracted hours rather than a full-time equivalent.</p>
+    </div>
+  </div>
+</div>
+
+<footer>GameProdTools — free tools for game producers and project managers. No login, no tracking, no nonsense.</footer>
+
+<script>
+  const ROLES = [
+    { value: 'lead',       label: 'Lead / Director', rate: 0.60 },
+    { value: 'senior',     label: 'Senior',           rate: 0.85 },
+    { value: 'mid',        label: 'Mid',              rate: 1.00 },
+    { value: 'junior',     label: 'Junior',           rate: 0.80 },
+    { value: 'qa_lead',    label: 'QA Lead',          rate: 0.70 },
+    { value: 'qa',         label: 'QA',               rate: 0.90 },
+    { value: 'producer',   label: 'Producer',         rate: 0.50 },
+    { value: 'artist',     label: 'Artist / Designer',rate: 1.00 },
+    { value: 'contractor', label: 'Contractor',       rate: 1.00 },
+    { value: 'custom',     label: 'Custom',           rate: 1.00 },
+  ];
+
+  const roleRate = Object.fromEntries(ROLES.map(r => [r.value, r.rate]));
+
+  let state = {
+    projects: ['Alpha Strike', 'Project Nebula', 'Unannounced'],
+    people: [
+      { name: 'Sam Chen',          role: 'lead',       rate: 0.60, hours: 40, allocs: [60, 40, 0]   },
+      { name: 'Priya Nair',        role: 'senior',     rate: 0.85, hours: 40, allocs: [100, 0, 0]   },
+      { name: 'Jake Torres',       role: 'mid',        rate: 1.00, hours: 40, allocs: [50, 50, 0]   },
+      { name: 'Chloe Wu',          role: 'junior',     rate: 0.80, hours: 40, allocs: [0, 0, 100]   },
+      { name: 'Dev Studio (ext)',  role: 'contractor', rate: 1.00, hours: 20, allocs: [0, 100, 0]   },
+    ],
+  };
+
+  function getSettings() {
+    return {
+      hoursPerDay: parseFloat(document.getElementById('hoursPerDay').value) || 8,
+      sprintDays:  parseFloat(document.getElementById('sprintDays').value)  || 10,
+    };
+  }
+
+  function effectiveHours(person, projIdx, sprintDays) {
+    return person.hours * (sprintDays / 5) * (person.allocs[projIdx] / 100) * person.rate;
+  }
+
+  function totalAlloc(person) {
+    return person.allocs.reduce((s, a) => s + (parseFloat(a) || 0), 0);
+  }
+
+  function statusIcon(total) {
+    if (total > 105) return ['✗', 'over'];
+    if (total > 100) return ['⚠', 'warn'];
+    if (total >= 90)  return ['✓', 'ok'];
+    if (total >= 80)  return ['⚠', 'warn'];
+    return ['–', 'warn'];
+  }
+
+  // ── Render table ──────────────────────────────────────────────
+
+  function renderTable() {
+    const focusId = document.activeElement?.id || null;
+    const focusSel = document.activeElement?.selectionStart ?? null;
+
+    // thead
+    let thHtml = '<tr>';
+    thHtml += `<th class="col-name"><div class="th-inner"><span class="th-label">Name</span></div></th>`;
+    thHtml += `<th class="col-role"><div class="th-inner"><span class="th-label">Role</span></div></th>`;
+    thHtml += `<th class="col-rate"><div class="th-inner"><span class="th-label">Rate ×</span></div></th>`;
+    thHtml += `<th class="col-hours"><div class="th-inner"><span class="th-label">Hrs/Wk</span></div></th>`;
+    state.projects.forEach((p, j) => {
+      thHtml += `<th class="col-alloc">
+        <div class="th-inner">
+          <input class="proj-name-input" id="proj-${j}-name" value="${esc(p)}" title="Click to rename">
+          ${state.projects.length > 1 ? `<button class="remove-btn" onclick="removeProject(${j})" title="Remove project">✕</button>` : ''}
+        </div>
+      </th>`;
+    });
+    thHtml += `<th class="add-proj-th"><button class="add-proj-btn" onclick="addProject()">+ Project</button></th>`;
+    thHtml += `<th class="col-total"><div class="th-inner" style="justify-content:center"><span class="th-label">Total %</span></div></th>`;
+    thHtml += `<th class="col-status"></th>`;
+    thHtml += `<th class="col-remove"></th>`;
+    thHtml += '</tr>';
+    document.getElementById('thead').innerHTML = thHtml;
+
+    // tbody
+    const { sprintDays } = getSettings();
+    let tbHtml = '';
+    state.people.forEach((p, i) => {
+      const total = totalAlloc(p);
+      const [icon, cls] = statusIcon(total);
+      const roleOptions = ROLES.map(r =>
+        `<option value="${r.value}" ${r.value === p.role ? 'selected' : ''}>${r.label}</option>`
+      ).join('');
+
+      tbHtml += `<tr>`;
+      tbHtml += `<td><input class="cell-input" id="p${i}-name" value="${esc(p.name)}" placeholder="Name" oninput="updatePerson(${i},'name',this.value)"></td>`;
+      tbHtml += `<td><select class="cell-input" id="p${i}-role" onchange="updateRole(${i},this.value)">${roleOptions}</select></td>`;
+      tbHtml += `<td><input class="cell-input" type="number" id="p${i}-rate" value="${p.rate}" min="0" max="1" step="0.05" oninput="updatePerson(${i},'rate',parseFloat(this.value)||0)"></td>`;
+      tbHtml += `<td><input class="cell-input" type="number" id="p${i}-hours" value="${p.hours}" min="0" max="168" step="0.5" oninput="updatePerson(${i},'hours',parseFloat(this.value)||0)"></td>`;
+      state.projects.forEach((_, j) => {
+        const v = p.allocs[j] ?? 0;
+        tbHtml += `<td><input class="alloc-input" type="number" id="p${i}-a${j}" value="${v}" min="0" max="100" placeholder="0" oninput="updateAlloc(${i},${j},parseFloat(this.value)||0)"></td>`;
+      });
+      tbHtml += `<td></td>`; // spacer for add-proj column
+      tbHtml += `<td class="total-cell ${cls}">${total}%</td>`;
+      tbHtml += `<td class="status-cell ${cls}">${icon}</td>`;
+      tbHtml += `<td style="text-align:center">${state.people.length > 1 ? `<button class="remove-btn" onclick="removePerson(${i})" title="Remove">✕</button>` : ''}</td>`;
+      tbHtml += `</tr>`;
+    });
+    document.getElementById('tbody').innerHTML = tbHtml;
+
+    // tfoot
+    let tfHtml = '<tr>';
+    tfHtml += `<td colspan="4" style="padding:10px 12px;color:var(--muted);font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;">Effective hrs / sprint</td>`;
+    state.projects.forEach((_, j) => {
+      const total = state.people.reduce((s, p) => s + effectiveHours(p, j, sprintDays), 0);
+      tfHtml += `<td class="proj-summary">${total.toFixed(1)}h</td>`;
+    });
+    tfHtml += `<td></td><td></td><td></td><td></td>`;
+    tfHtml += '</tr>';
+    document.getElementById('tfoot').innerHTML = tfHtml;
+
+    // restore focus
+    if (focusId) {
+      const el = document.getElementById(focusId);
+      if (el) {
+        el.focus();
+        if (focusSel !== null && el.setSelectionRange) {
+          try { el.setSelectionRange(focusSel, focusSel); } catch(_) {}
+        }
+      }
+    }
+  }
+
+  // ── Render output cards ───────────────────────────────────────
+
+  function renderOutput() {
+    const { hoursPerDay, sprintDays } = getSettings();
+
+    // Per-project cards
+    let cardsHtml = '';
+    state.projects.forEach((proj, j) => {
+      const totalH = state.people.reduce((s, p) => s + effectiveHours(p, j, sprintDays), 0);
+      const totalD = totalH / hoursPerDay;
+      const contributors = state.people
+        .filter(p => (p.allocs[j] || 0) > 0)
+        .map(p => {
+          const h = effectiveHours(p, j, sprintDays);
+          return `<div class="proj-card-person"><span>${esc(p.name || '—')}</span><span>${h.toFixed(1)}h</span></div>`;
+        }).join('');
+
+      cardsHtml += `
+        <div class="proj-card">
+          <div class="proj-card-name">${esc(proj)}</div>
+          <div class="proj-card-hours">${totalH.toFixed(1)}<span style="font-size:1rem;font-weight:400;color:var(--muted)">h</span></div>
+          <div class="proj-card-days">${totalD.toFixed(1)} person-days this sprint</div>
+          <div class="proj-card-people">${contributors || '<span style="color:var(--muted)">No one allocated</span>'}</div>
+        </div>`;
+    });
+    document.getElementById('proj-cards').innerHTML = cardsHtml;
+
+    // Summary
+    const totalAvail = state.people.reduce((s, p) => s + p.hours * (sprintDays / 5), 0);
+    const totalEffective = state.people.reduce((s, p) => {
+      return s + state.projects.reduce((s2, _, j) => s2 + effectiveHours(p, j, sprintDays), 0);
+    }, 0);
+    const overAllocCount = state.people.filter(p => totalAlloc(p) > 100).length;
+    const undeAllocCount = state.people.filter(p => totalAlloc(p) < 80).length;
+
+    document.getElementById('summary-box').innerHTML = `
+      <div class="summary-stat">
+        <div class="label">Raw hrs available</div>
+        <div class="value">${totalAvail.toFixed(0)}h</div>
+      </div>
+      <div class="summary-stat">
+        <div class="label">Total effective hrs</div>
+        <div class="value">${totalEffective.toFixed(1)}h</div>
+      </div>
+      <div class="summary-stat">
+        <div class="label">Efficiency</div>
+        <div class="value">${totalAvail > 0 ? Math.round((totalEffective / totalAvail) * 100) : 0}%</div>
+      </div>
+      <div class="summary-stat">
+        <div class="label">Over-allocated</div>
+        <div class="value ${overAllocCount > 0 ? 'over' : ''}">${overAllocCount} ${overAllocCount === 1 ? 'person' : 'people'}</div>
+      </div>
+      <div class="summary-stat">
+        <div class="label">Under-allocated</div>
+        <div class="value ${undeAllocCount > 0 ? 'warn' : ''}">${undeAllocCount} ${undeAllocCount === 1 ? 'person' : 'people'}</div>
+      </div>`;
+  }
+
+  function render() {
+    renderTable();
+    renderOutput();
+  }
+
+  // ── State mutations ───────────────────────────────────────────
+
+  function updatePerson(i, field, value) {
+    state.people[i][field] = value;
+    renderOutput();
+    // update tfoot without full re-render
+    const { sprintDays } = getSettings();
+    const tfCells = document.querySelectorAll('#tfoot .proj-summary');
+    state.projects.forEach((_, j) => {
+      const total = state.people.reduce((s, p) => s + effectiveHours(p, j, sprintDays), 0);
+      if (tfCells[j]) tfCells[j].textContent = total.toFixed(1) + 'h';
+    });
+    // update total % cell
+    const total = totalAlloc(state.people[i]);
+    const [icon, cls] = statusIcon(total);
+    const row = document.querySelectorAll('#tbody tr')[i];
+    if (row) {
+      const totalCell = row.querySelector('.total-cell');
+      const statusCell = row.querySelector('.status-cell');
+      if (totalCell) { totalCell.textContent = total + '%'; totalCell.className = `total-cell ${cls}`; }
+      if (statusCell) { statusCell.textContent = icon; statusCell.className = `status-cell ${cls}`; }
+    }
+  }
+
+  function updateAlloc(i, j, value) {
+    state.people[i].allocs[j] = value;
+    updatePerson(i, 'allocs', state.people[i].allocs);
+  }
+
+  function updateRole(i, role) {
+    state.people[i].role = role;
+    state.people[i].rate = roleRate[role] ?? 1.0;
+    render();
+  }
+
+  function addPerson() {
+    state.people.push({ name: '', role: 'mid', rate: 1.0, hours: 40, allocs: state.projects.map(() => 0) });
+    render();
+    // focus name input of new row
+    setTimeout(() => {
+      const idx = state.people.length - 1;
+      document.getElementById(`p${idx}-name`)?.focus();
+    }, 30);
+  }
+
+  function removePerson(i) {
+    state.people.splice(i, 1);
+    render();
+  }
+
+  function addProject() {
+    const n = state.projects.length + 1;
+    state.projects.push(`Project ${n}`);
+    state.people.forEach(p => p.allocs.push(0));
+    render();
+    setTimeout(() => document.getElementById(`proj-${state.projects.length - 1}-name`)?.focus(), 30);
+  }
+
+  function removeProject(j) {
+    state.projects.splice(j, 1);
+    state.people.forEach(p => p.allocs.splice(j, 1));
+    render();
+  }
+
+  // Project name edits via event delegation on thead
+  document.getElementById('alloc-table').addEventListener('input', e => {
+    if (e.target.classList.contains('proj-name-input')) {
+      const id = e.target.id; // proj-{j}-name
+      const j = parseInt(id.split('-')[1]);
+      if (!isNaN(j)) {
+        state.projects[j] = e.target.value;
+        renderOutput();
+        // update tfoot label not needed (no project names in tfoot)
+      }
+    }
+  });
+
+  function copyTable(btn) {
+    const { sprintDays } = getSettings();
+    const header = ['Name', 'Role', 'Rate', 'Hrs/Wk', ...state.projects, 'Total %'];
+    const rows = state.people.map(p => [
+      p.name, ROLES.find(r => r.value === p.role)?.label || p.role,
+      p.rate, p.hours,
+      ...state.projects.map((_, j) => p.allocs[j] + '%'),
+      totalAlloc(p) + '%'
+    ]);
+    const footer = ['Effective hrs/sprint', '', '', '',
+      ...state.projects.map((_, j) =>
+        state.people.reduce((s, p) => s + effectiveHours(p, j, sprintDays), 0).toFixed(1) + 'h'
+      ), ''
+    ];
+    const allRows = [header, ...rows, footer];
+    const text = allRows.map(r => r.join('\t')).join('\n');
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      btn.classList.add('success');
+      setTimeout(() => { btn.textContent = orig; btn.classList.remove('success'); }, 1500);
+    });
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  }
+
+  // Settings change
+  document.getElementById('hoursPerDay').addEventListener('input', render);
+  document.getElementById('sprintDays').addEventListener('input', render);
+
+  // Init
+  render();
+</script>
+
+</body>
+</html>
