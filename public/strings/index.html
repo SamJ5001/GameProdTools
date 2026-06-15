@@ -95,13 +95,28 @@
     .prose p { color: var(--muted); font-size: 0.9rem; margin-bottom: 12px; }
     code { font-family: var(--mono); background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 0.85em; }
     footer { border-top: 1px solid var(--border); padding: 24px; text-align: center; color: var(--muted); font-size: 0.8rem; }
+
+    details.how-to { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin-bottom: 32px; }
+    details.how-to > summary { padding: 14px 18px; cursor: pointer; font-size: 0.9rem; font-weight: 600; user-select: none; list-style: none; display: flex; align-items: center; justify-content: space-between; color: var(--text); }
+    details.how-to > summary::-webkit-details-marker { display: none; }
+    details.how-to > summary::after { content: '+'; color: var(--muted); font-size: 1.2rem; font-weight: 400; line-height: 1; }
+    details.how-to[open] > summary::after { content: '−'; }
+    details.how-to > .prose { padding: 14px 18px 18px; border-top: 1px solid var(--border); }
+    [data-theme="light"] { --bg: #f5f6fb; --surface: #ffffff; --surface2: #edf0f8; --border: #d4d9ef; --text: #1a1d27; --muted: #5a6180; }
+    .theme-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 5px 10px; line-height: 1; transition: background 0.15s, color 0.15s; font-family: var(--font); }
+    .theme-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
   </style>
+  <script>(function(){var t=localStorage.getItem('gpt-theme')||(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.setAttribute('data-theme',t);})();</script>
 </head>
 <body>
 
 <header>
+  <!-- HEADER -->
   <span class="logo">Game<span>Prod</span>Tools</span>
-  <a href="/" style="font-size:0.85rem;color:var(--muted);">← All tools</a>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <a href="/" style="font-size:0.85rem;color:var(--muted);">← All tools</a>
+    <button class="theme-btn" onclick="toggleTheme()" title="Toggle theme">◑</button>
+  </div>
 </header>
 
 <div class="container">
@@ -152,17 +167,21 @@
   </div>
 
   <hr>
-  <h2 class="section">About these rates</h2>
-  <div class="prose">
-    <p>Expansion rates are averages based on common EN→XX translation ratios for UI strings. Actual expansion varies by string length (short strings like button labels often expand more than long paragraphs), formality, and the translator's style.</p>
-    <p>Japanese, Chinese, and Korean typically <strong>contract</strong> in character count because those scripts pack more meaning per character — but each glyph takes more horizontal space in a fixed-width font, so your UI may still need more width budget than the character count suggests. The <code>RTL</code> badge marks right-to-left scripts that need layout mirroring.</p>
-    <p>All rates are fully editable inline — click a rate cell to change it. Your customised rates are saved in your browser.</p>
-  </div>
+  <details class="how-to">
+    <summary>How to use</summary>
+    <div class="prose">
+      <p>Paste your English UI text into the source box (or enter a character count directly), then toggle which languages you're targeting. The table shows how much the text will expand or contract in each language, as a percentage and estimated character count.</p>
+      <p>Expansion rates are averages based on common EN→XX translation ratios for UI strings. Actual expansion varies by string length (short strings like button labels often expand more than long paragraphs), formality, and the translator's style.</p>
+      <p>Japanese, Chinese, and Korean typically <strong>contract</strong> in character count because those scripts pack more meaning per character — but each glyph takes more horizontal space in a fixed-width font, so your UI may still need more width budget than the character count suggests. The <code>RTL</code> badge marks right-to-left scripts that need layout mirroring.</p>
+      <p>All rates are fully editable inline — click a rate cell to change it. Your customised rates are saved in your browser.</p>
+    </div>
+  </details>
 </div>
 
-<footer>GameProdTools — free tools for game producers and project managers. No login, no tracking, no nonsense.</footer>
+<footer><!-- FOOTER --></footer>
 
 <script>
+  function toggleTheme(){var n=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('gpt-theme',n);}
   const DEFAULT_LANGS = [
     { code:'FR', name:'French',             rate: 30,  rtl: false, on: true  },
     { code:'DE', name:'German',             rate: 35,  rtl: false, on: true  },

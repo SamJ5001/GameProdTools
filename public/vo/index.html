@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dialogue Production Cost Calculator — GameProdTools</title>
+  <meta name="description" content="Estimate game dialogue production costs from word count, line count, or minutes of audio. Covers talent, studio, script writing, voice direction, and post-production. Union and non-union rates.">
+  <script>(function(){var t=localStorage.getItem('gpt-theme')||(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.setAttribute('data-theme',t);})();</script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a; --border: #2e3350;
+      --accent: #4f6ef7; --accent-hover: #6b85ff; --text: #e2e4f0; --muted: #7b82a8;
+      --success: #3ecf8e; --warn: #f5a623; --error: #f66;
+      --radius: 8px; --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    }
+    [data-theme="light"] {
+      --bg: #f5f6fb; --surface: #ffffff; --surface2: #edf0f8; --border: #d4d9ef;
+      --text: #1a1d27; --muted: #5a6180;
+    }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); }
+
+    header { border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; gap: 16px; }
+    .logo { font-weight: 700; font-size: 0.95rem; color: var(--muted); letter-spacing: 0.04em; }
+    .logo span { color: var(--text); }
+
+    .theme-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 5px 10px; line-height: 1; transition: background 0.15s, color 0.15s; font-family: var(--font); margin-left: auto; }
+    .theme-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .container { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
+    h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 8px; }
+    .subtitle { color: var(--muted); margin-bottom: 36px; font-size: 0.95rem; max-width: 600px; }
+
+    .field-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+
+    /* Source metrics */
+    .source-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 20px; }
+    .radio-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .radio-chip { display: flex; align-items: center; gap: 6px; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 5px 14px; cursor: pointer; font-size: 0.82rem; color: var(--muted); transition: all 0.15s; user-select: none; }
+    .radio-chip input { display: none; }
+    .radio-chip.active, .radio-chip:has(input:checked) { border-color: var(--accent); color: var(--accent); background: rgba(79,110,247,0.08); }
+    .src-input-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .src-number { width: 130px; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--text); padding: 9px 12px; font-size: 1rem; font-family: var(--mono); text-align: right; }
+    .src-number:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .src-hint { font-size: 0.8rem; color: var(--muted); }
+    .src-hint strong { color: var(--text); }
+
+    /* Mode toggle */
+    .mode-row { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; font-size: 0.85rem; color: var(--muted); }
+    .toggle-wrap { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 3px; }
+    .toggle-opt { padding: 5px 14px; border-radius: 4px; cursor: pointer; font-size: 0.82rem; color: var(--muted); transition: all 0.15s; white-space: nowrap; user-select: none; }
+    .toggle-opt.active { background: var(--accent); color: #fff; }
+
+    /* Cost items */
+    .cost-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden; }
+    .cost-item-header { display: flex; align-items: center; gap: 12px; padding: 14px 18px; cursor: pointer; }
+    .cost-item-header label { font-weight: 600; font-size: 0.92rem; cursor: pointer; flex: 1; }
+    .cost-item-header .auto-tag { font-size: 0.7rem; color: var(--muted); background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 1px 8px; margin-left: 6px; }
+    .cost-item-body { padding: 0 18px 16px; border-top: 1px solid var(--border); display: none; }
+    .cost-item.open .cost-item-body { display: block; }
+
+    /* Checkbox */
+    .chk { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+
+    /* Form rows inside cost items */
+    .form-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .form-row label { font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
+    .inp { background: var(--surface2); border: 1px solid var(--border); border-radius: 5px; color: var(--text); padding: 6px 10px; font-size: 0.875rem; font-family: var(--font); }
+    .inp:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .inp-num { width: 80px; text-align: right; font-family: var(--mono); }
+    .inp-wide { width: 120px; }
+    select.inp { padding-right: 8px; }
+    .sep { color: var(--muted); }
+    .auto-hint { font-size: 0.78rem; color: var(--muted); margin-top: 6px; font-style: italic; }
+
+    /* Sub radio inside items */
+    .sub-radio { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .sub-chip { font-size: 0.8rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 4px 12px; cursor: pointer; color: var(--muted); user-select: none; transition: all 0.15s; }
+    .sub-chip.active { border-color: var(--accent); color: var(--accent); background: rgba(79,110,247,0.08); }
+
+    /* Advanced settings */
+    details.advanced { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 20px; }
+    details.advanced > summary { padding: 12px 18px; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--muted); list-style: none; display: flex; align-items: center; justify-content: space-between; user-select: none; }
+    details.advanced > summary::-webkit-details-marker { display: none; }
+    details.advanced > summary::after { content: '+'; font-size: 1.1rem; font-weight: 400; }
+    details.advanced[open] > summary::after { content: '−'; }
+    details.advanced > .adv-body { padding: 4px 18px 16px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 16px; }
+    .adv-field { display: flex; flex-direction: column; gap: 4px; }
+    .adv-field label { font-size: 0.75rem; color: var(--muted); }
+
+    /* Results */
+    .results-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; margin-top: 24px; }
+    .results-box h2 { font-size: 1rem; font-weight: 700; margin-bottom: 16px; }
+    .result-table { width: 100%; border-collapse: collapse; }
+    .result-table td { padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 0.875rem; }
+    .result-table td:last-child { text-align: right; font-family: var(--mono); }
+    .result-table tr:last-child td { border-bottom: none; }
+    .result-table .row-label { color: var(--muted); }
+    .result-table .row-total td { font-weight: 700; font-size: 1rem; border-top: 2px solid var(--border); padding-top: 12px; color: var(--text); }
+    .result-table .row-metric td { color: var(--muted); font-size: 0.82rem; padding: 5px 0; }
+    .result-table .row-metric td:last-child { color: var(--muted); }
+    .result-empty { color: var(--muted); font-size: 0.875rem; font-style: italic; }
+
+    .results-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .btn { background: var(--accent); color: #fff; border: none; border-radius: var(--radius); padding: 9px 18px; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background 0.15s; font-family: var(--font); }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn.secondary:hover { border-color: var(--accent); color: var(--accent); background: var(--surface2); }
+    .btn.success { background: var(--success); color: #0f1117; }
+
+    /* How to use */
+    hr { border: none; border-top: 1px solid var(--border); margin: 48px 0 32px; }
+    details.how-to { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin-bottom: 32px; }
+    details.how-to > summary { padding: 14px 18px; cursor: pointer; font-size: 0.9rem; font-weight: 600; user-select: none; list-style: none; display: flex; align-items: center; justify-content: space-between; color: var(--text); }
+    details.how-to > summary::-webkit-details-marker { display: none; }
+    details.how-to > summary::after { content: '+'; color: var(--muted); font-size: 1.2rem; font-weight: 400; line-height: 1; }
+    details.how-to[open] > summary::after { content: '−'; }
+    details.how-to > .prose { padding: 14px 18px 18px; border-top: 1px solid var(--border); }
+    .prose p { color: var(--muted); font-size: 0.9rem; margin-bottom: 12px; }
+    .prose ul { color: var(--muted); font-size: 0.9rem; padding-left: 20px; margin-bottom: 12px; }
+    .prose li { margin-bottom: 6px; }
+    code { font-family: var(--mono); background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 0.85em; }
+
+    footer { border-top: 1px solid var(--border); padding: 24px; text-align: center; color: var(--muted); font-size: 0.8rem; }
+    @media (max-width: 600px) {
+      .src-input-row { flex-direction: column; align-items: flex-start; }
+      .form-row { gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <!-- HEADER -->
+  <span class="logo">Game<span>Prod</span>Tools</span>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <a href="/" style="font-size:0.85rem;color:var(--muted);">← All tools</a>
+    <button class="theme-btn" onclick="toggleTheme()" title="Toggle theme">◑</button>
+  </div>
+</header>
+
+<div class="container">
+  <h1>Dialogue Production Cost Calculator</h1>
+  <p class="subtitle">Back-of-napkin VO budget from word count, lines, or minutes of finished audio. Covers talent, studio, script, direction, and post. All rates are editable.</p>
+
+  <!-- Source metrics -->
+  <div class="source-box">
+    <div class="field-label">Source metric</div>
+    <div class="radio-row" id="src-chips">
+      <label class="radio-chip active" onclick="setSrcMode('words',this)"><input type="radio" name="src" value="words" checked>Word count</label>
+      <label class="radio-chip" onclick="setSrcMode('lines',this)"><input type="radio" name="src" value="lines">Line count</label>
+      <label class="radio-chip" onclick="setSrcMode('minutes',this)"><input type="radio" name="src" value="minutes">Minutes of audio</label>
+    </div>
+    <div class="src-input-row">
+      <input class="src-number" type="number" id="src-val" min="0" step="1" placeholder="0" inputmode="numeric" oninput="recalc()">
+      <div class="src-hint" id="src-hint">Enter a word count to begin.</div>
+    </div>
+  </div>
+
+  <!-- Estimate mode -->
+  <div class="mode-row">
+    <span>Estimate mode:</span>
+    <div class="toggle-wrap">
+      <div class="toggle-opt active" id="mode-range" onclick="setMode('range')">Range (lo – hi)</div>
+      <div class="toggle-opt" id="mode-single" onclick="setMode('single')">Single figure</div>
+    </div>
+  </div>
+
+  <!-- Cost items -->
+
+  <!-- Script writing -->
+  <div class="cost-item" id="item-script">
+    <div class="cost-item-header" onclick="toggleItem('script')">
+      <input class="chk" type="checkbox" id="chk-script" checked onclick="event.stopPropagation(); recalc()">
+      <label for="chk-script" onclick="event.stopPropagation()">Script writing</label>
+    </div>
+    <div class="cost-item-body">
+      <div class="form-row">
+        <label>Rate per word:</label>
+        <span>$</span><input class="inp inp-num" type="number" id="script-lo" value="0.12" min="0" step="0.01" inputmode="decimal" oninput="recalc()">
+        <span class="sep range-sep">–</span>
+        <span class="range-sep">$</span><input class="inp inp-num range-inp" type="number" id="script-hi" value="0.35" min="0" step="0.01" inputmode="decimal" oninput="recalc()">
+      </div>
+      <p class="auto-hint">Freelance narrative/dialogue writer. AAA: $0.30–0.60. Indie: $0.08–0.15.</p>
+    </div>
+  </div>
+
+  <!-- Voice talent -->
+  <div class="cost-item" id="item-talent">
+    <div class="cost-item-header" onclick="toggleItem('talent')">
+      <input class="chk" type="checkbox" id="chk-talent" checked onclick="event.stopPropagation(); recalc()">
+      <label for="chk-talent" onclick="event.stopPropagation()">Voice talent</label>
+    </div>
+    <div class="cost-item-body">
+      <div class="form-row">
+        <label>Union type:</label>
+        <select class="inp" id="union-type" onchange="onUnionChange(); recalc()">
+          <option value="sag">SAG-AFTRA (US)</option>
+          <option value="nonunion-studio">Non-union, in-studio</option>
+          <option value="nonunion-remote">Non-union, remote/home studio</option>
+          <option value="equity">Equity / Union (UK/EU)</option>
+          <option value="manual">Manual entry</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Characters / roles:</label>
+        <input class="inp inp-num" type="number" id="talent-chars" value="3" min="1" step="1" inputmode="numeric" oninput="recalc()">
+      </div>
+
+      <!-- SAG fields -->
+      <div id="sag-fields">
+        <div class="form-row">
+          <label>Session fee (per actor):</label>
+          <span>$</span><input class="inp inp-num inp-wide" type="number" id="sag-rate" value="978" min="0" step="1" inputmode="numeric" oninput="recalc()">
+          <label>Session length:</label>
+          <input class="inp inp-num" type="number" id="sag-hrs" value="4" min="1" step="0.5" inputmode="decimal" oninput="recalc()">
+          <span>hrs</span>
+        </div>
+        <p class="auto-hint" id="sag-sessions-hint">—</p>
+        <p class="auto-hint">SAG-AFTRA IPA 2024 rate ≈ $978/4-hr session. Buyout for interactive media included in session fee.</p>
+      </div>
+
+      <!-- Non-union hourly fields -->
+      <div id="nu-fields" style="display:none">
+        <div class="form-row">
+          <label>Rate per actor per hour:</label>
+          <span>$</span><input class="inp inp-num" type="number" id="nu-lo" value="200" min="0" step="10" inputmode="numeric" oninput="recalc()">
+          <span class="sep range-sep">–</span>
+          <span class="range-sep">$</span><input class="inp inp-num range-inp" type="number" id="nu-hi" value="350" min="0" step="10" inputmode="numeric" oninput="recalc()">
+          <span style="font-size:0.8rem;color:var(--muted)">/hr</span>
+        </div>
+        <p class="auto-hint" id="nu-hours-hint">—</p>
+      </div>
+
+      <!-- Manual -->
+      <div id="manual-fields" style="display:none">
+        <div class="form-row">
+          <label>Total talent cost:</label>
+          <span>$</span><input class="inp inp-num inp-wide" type="number" id="manual-lo" value="0" min="0" step="100" inputmode="numeric" oninput="recalc()">
+          <span class="sep range-sep">–</span>
+          <span class="range-sep">$</span><input class="inp inp-num inp-wide range-inp" type="number" id="manual-hi" value="0" min="0" step="100" inputmode="numeric" oninput="recalc()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Studio / Engineer -->
+  <div class="cost-item" id="item-studio">
+    <div class="cost-item-header" onclick="toggleItem('studio')">
+      <input class="chk" type="checkbox" id="chk-studio" checked onclick="event.stopPropagation(); recalc()">
+      <label for="chk-studio" onclick="event.stopPropagation()">Studio / Engineer</label>
+      <span class="auto-tag">hours auto-estimated</span>
+    </div>
+    <div class="cost-item-body">
+      <div class="form-row">
+        <label>Rate per hour:</label>
+        <span>$</span><input class="inp inp-num" type="number" id="studio-lo" value="90" min="0" step="5" inputmode="numeric" oninput="recalc()">
+        <span class="sep range-sep">–</span>
+        <span class="range-sep">$</span><input class="inp inp-num range-inp" type="number" id="studio-hi" value="175" min="0" step="5" inputmode="numeric" oninput="recalc()">
+        <span style="font-size:0.8rem;color:var(--muted)">/hr</span>
+      </div>
+      <p class="auto-hint" id="studio-hours-hint">—</p>
+      <p class="auto-hint">Leave unchecked for remote non-union sessions with no separate studio booking.</p>
+    </div>
+  </div>
+
+  <!-- Voice direction -->
+  <div class="cost-item" id="item-dir">
+    <div class="cost-item-header" onclick="toggleItem('dir')">
+      <input class="chk" type="checkbox" id="chk-dir" checked onclick="event.stopPropagation(); recalc()">
+      <label for="chk-dir" onclick="event.stopPropagation()">Voice direction</label>
+    </div>
+    <div class="cost-item-body">
+      <div class="sub-radio" id="dir-mode-chips">
+        <div class="sub-chip active" onclick="setDirMode('included',this)">Included in studio rate</div>
+        <div class="sub-chip" onclick="setDirMode('separate',this)">Separate — charged per hour</div>
+      </div>
+      <div id="dir-rate-row" style="display:none">
+        <div class="form-row">
+          <label>Rate per hour:</label>
+          <span>$</span><input class="inp inp-num" type="number" id="dir-lo" value="75" min="0" step="5" inputmode="numeric" oninput="recalc()">
+          <span class="sep range-sep">–</span>
+          <span class="range-sep">$</span><input class="inp inp-num range-inp" type="number" id="dir-hi" value="150" min="0" step="5" inputmode="numeric" oninput="recalc()">
+          <span style="font-size:0.8rem;color:var(--muted)">/hr</span>
+        </div>
+        <p class="auto-hint" id="dir-hours-hint">—</p>
+      </div>
+      <p class="auto-hint">Many studios include voice direction in the session/engineering rate. Separate directors charge $75–$175/hr for senior AAA work.</p>
+    </div>
+  </div>
+
+  <!-- Post-production -->
+  <div class="cost-item" id="item-post">
+    <div class="cost-item-header" onclick="toggleItem('post')">
+      <input class="chk" type="checkbox" id="chk-post" checked onclick="event.stopPropagation(); recalc()">
+      <label for="chk-post" onclick="event.stopPropagation()">Post-production</label>
+      <span class="auto-tag">hours auto-estimated</span>
+    </div>
+    <div class="cost-item-body">
+      <div class="form-row">
+        <label>Rate per hour:</label>
+        <span>$</span><input class="inp inp-num" type="number" id="post-lo" value="55" min="0" step="5" inputmode="numeric" oninput="recalc()">
+        <span class="sep range-sep">–</span>
+        <span class="range-sep">$</span><input class="inp inp-num range-inp" type="number" id="post-hi" value="95" min="0" step="5" inputmode="numeric" oninput="recalc()">
+        <span style="font-size:0.8rem;color:var(--muted)">/hr</span>
+      </div>
+      <p class="auto-hint" id="post-hours-hint">—</p>
+      <p class="auto-hint">Edit, cleanup, noise reduction, and implementation. Estimated at <strong>1.5× recorded session time</strong>. Covers audio editor and implementation engineer time.</p>
+    </div>
+  </div>
+
+  <!-- Buyout -->
+  <div class="cost-item" id="item-buyout">
+    <div class="cost-item-header" onclick="toggleItem('buyout')">
+      <input class="chk" type="checkbox" id="chk-buyout" onclick="event.stopPropagation(); recalc()">
+      <label for="chk-buyout" onclick="event.stopPropagation()">Buyout / Licensing</label>
+    </div>
+    <div class="cost-item-body">
+      <div class="sub-radio" id="buyout-mode-chips">
+        <div class="sub-chip active" onclick="setBuyoutMode('included',this)">Included (SAG-AFTRA / union)</div>
+        <div class="sub-chip" onclick="setBuyoutMode('none',this)">None (non-union, no buyout)</div>
+        <div class="sub-chip" onclick="setBuyoutMode('flat',this)">Flat fee per actor</div>
+      </div>
+      <div id="buyout-flat-row" style="display:none">
+        <div class="form-row" style="margin-top:10px;">
+          <label>Fee per actor:</label>
+          <span>$</span><input class="inp inp-num inp-wide" type="number" id="buyout-fee" value="300" min="0" step="50" inputmode="numeric" oninput="recalc()">
+          <label>Characters:</label>
+          <span class="auto-hint" id="buyout-chars-hint">—</span>
+        </div>
+      </div>
+      <p class="auto-hint" style="margin-top:8px;">SAG-AFTRA IPA includes unlimited interactive media use in the session fee. Non-union buyouts are negotiated — common for in-perpetuity use or console launches.</p>
+    </div>
+  </div>
+
+  <!-- Advanced settings -->
+  <details class="advanced">
+    <summary>Advanced settings</summary>
+    <div class="adv-body">
+      <div class="adv-field">
+        <label>Words per minute (finished audio)</label>
+        <input class="inp inp-num" type="number" id="wpm" value="130" min="60" max="220" step="5" inputmode="numeric" oninput="recalc()">
+      </div>
+      <div class="adv-field">
+        <label>Lines per minute</label>
+        <input class="inp inp-num" type="number" id="lpm" value="8" min="2" max="20" step="1" inputmode="numeric" oninput="recalc()">
+      </div>
+      <div class="adv-field">
+        <label>Session efficiency (recorded : finished)</label>
+        <select class="inp" id="efficiency" onchange="recalc()">
+          <option value="2">2 : 1 — simple/audiobook-style</option>
+          <option value="3" selected>3 : 1 — typical game VO</option>
+          <option value="4">4 : 1 — complex/emotional/pickup-heavy</option>
+          <option value="5">5 : 1 — large cast, many pickups</option>
+        </select>
+      </div>
+      <div class="adv-field">
+        <label>Post-edit ratio (edit hrs per recorded hr)</label>
+        <input class="inp inp-num" type="number" id="post-ratio" value="1.5" min="0.5" max="5" step="0.25" inputmode="decimal" oninput="recalc()">
+      </div>
+    </div>
+  </details>
+
+  <!-- Results -->
+  <div class="results-box">
+    <h2>Cost estimate</h2>
+    <div id="results-content">
+      <p class="result-empty">Enter a source metric above to see your estimate.</p>
+    </div>
+    <div class="results-actions">
+      <button class="btn secondary" id="copy-btn" onclick="copyResults()">Copy as text</button>
+    </div>
+  </div>
+
+  <hr>
+  <details class="how-to">
+    <summary>How to use</summary>
+    <div class="prose">
+      <p>Choose your source metric — <strong>word count</strong> if you have the script, <strong>lines</strong> if you've broken it into VO lines in a spreadsheet, or <strong>minutes</strong> if you know the target finished audio runtime. The tool converts automatically between them using the rates in Advanced settings.</p>
+      <p>Enable the cost categories that apply to your production. For a studio-only project, all five are relevant. For a small indie using non-union remote talent, you'd likely disable Studio/Engineer and set the union type accordingly.</p>
+      <p><strong>Session efficiency</strong> (advanced) is the ratio of recorded session hours to finished audio hours. Simple narration is around 2:1; complex game VO with emotional ranges, pickups, and direction tends toward 3–4:1. Games with large casts and many alternate takes can reach 5:1.</p>
+      <p><strong>SAG-AFTRA IPA</strong> (Interactive Performance Agreement) is the US union contract for video games. It charges per session (4-hour call), includes unlimited use buyout, and requires session fees per actor regardless of how much they record. The 2024 base rate is approximately $978/4-hr session.</p>
+      <p><strong>Non-union</strong> talent is billed hourly or by a flat per-project rate. Remote/home studio sessions eliminate studio hire costs but may require additional audio cleanup time.</p>
+      <p>Use <strong>Range</strong> mode for ballpark budgeting with uncertainty, and <strong>Single figure</strong> mode when you have firm quotes and want a precise total.</p>
+    </div>
+  </details>
+</div>
+
+<footer><!-- FOOTER --></footer>
+
+<script>
+  function toggleTheme(){var n=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('gpt-theme',n);}
+
+  const LS_KEY = 'gpt-vo';
+  let srcMode   = 'words';
+  let estMode   = 'range';
+  let dirMode   = 'included';
+  let buyoutMode = 'included';
+
+  // ── Source mode ───────────────────────────────────────────────────
+  function setSrcMode(mode, el) {
+    srcMode = mode;
+    document.querySelectorAll('#src-chips .radio-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    const inp = document.getElementById('src-val');
+    const labels = { words: 'Word count', lines: 'Line count (dialogue lines)', minutes: 'Minutes of finished audio' };
+    inp.placeholder = mode === 'words' ? '10000' : mode === 'lines' ? '800' : '10';
+    recalc();
+  }
+
+  function setMode(mode) {
+    estMode = mode;
+    document.getElementById('mode-range').classList.toggle('active', mode === 'range');
+    document.getElementById('mode-single').classList.toggle('active', mode === 'single');
+    // Show/hide range fields
+    document.querySelectorAll('.range-sep').forEach(el => el.style.display = mode === 'range' ? '' : 'none');
+    document.querySelectorAll('.range-inp').forEach(el => el.style.display = mode === 'range' ? '' : 'none');
+    recalc();
+  }
+
+  function toggleItem(id) {
+    document.getElementById('item-' + id).classList.toggle('open');
+  }
+
+  function setDirMode(mode, el) {
+    dirMode = mode;
+    document.querySelectorAll('#dir-mode-chips .sub-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('dir-rate-row').style.display = mode === 'separate' ? '' : 'none';
+    recalc();
+  }
+
+  function setBuyoutMode(mode, el) {
+    buyoutMode = mode;
+    document.querySelectorAll('#buyout-mode-chips .sub-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('buyout-flat-row').style.display = mode === 'flat' ? '' : 'none';
+    recalc();
+  }
+
+  function onUnionChange() {
+    const type = document.getElementById('union-type').value;
+    document.getElementById('sag-fields').style.display  = (type === 'sag' || type === 'equity') ? '' : 'none';
+    document.getElementById('nu-fields').style.display   = (type === 'nonunion-studio' || type === 'nonunion-remote') ? '' : 'none';
+    document.getElementById('manual-fields').style.display = type === 'manual' ? '' : 'none';
+    // Adjust non-union defaults for remote vs studio
+    if (type === 'nonunion-remote') {
+      document.getElementById('nu-lo').value = '100';
+      document.getElementById('nu-hi').value = '225';
+    } else if (type === 'nonunion-studio') {
+      document.getElementById('nu-lo').value = '200';
+      document.getElementById('nu-hi').value = '350';
+    } else if (type === 'equity') {
+      document.getElementById('sag-rate').value = '850';
+    } else if (type === 'sag') {
+      document.getElementById('sag-rate').value = '978';
+    }
+  }
+
+  // ── Core calculation ──────────────────────────────────────────────
+  function getSourceMinutes() {
+    const val = parseFloat(document.getElementById('src-val').value) || 0;
+    const wpm = parseFloat(document.getElementById('wpm').value) || 130;
+    const lpm = parseFloat(document.getElementById('lpm').value) || 8;
+    if (srcMode === 'minutes') return val;
+    if (srcMode === 'words')   return val / wpm;
+    if (srcMode === 'lines')   return val / lpm;
+    return 0;
+  }
+
+  function getSourceWords() {
+    const val = parseFloat(document.getElementById('src-val').value) || 0;
+    const wpm = parseFloat(document.getElementById('wpm').value) || 130;
+    const lpm = parseFloat(document.getElementById('lpm').value) || 8;
+    if (srcMode === 'words')   return val;
+    if (srcMode === 'minutes') return val * wpm;
+    if (srcMode === 'lines')   return val * (wpm / lpm);
+    return 0;
+  }
+
+  function fmt(n) {
+    if (n === null || n === undefined) return '—';
+    return '$' + Math.round(n).toLocaleString();
+  }
+
+  function fmtRange(lo, hi) {
+    if (estMode === 'single') return fmt(lo);
+    if (Math.round(lo) === Math.round(hi)) return fmt(lo);
+    return fmt(lo) + ' – ' + fmt(hi);
+  }
+
+  function fmtHrs(h) {
+    if (h < 1) return Math.round(h * 60) + ' min';
+    const hrs = Math.floor(h);
+    const mins = Math.round((h - hrs) * 60);
+    return hrs + 'h' + (mins ? ' ' + mins + 'm' : '');
+  }
+
+  function recalc() {
+    const mins        = getSourceMinutes();
+    const words       = getSourceWords();
+    const hrs         = mins / 60;
+    const efficiency  = parseFloat(document.getElementById('efficiency').value) || 3;
+    const postRatio   = parseFloat(document.getElementById('post-ratio').value) || 1.5;
+    const recordedHrs = hrs * efficiency;
+    const postHrs     = recordedHrs * postRatio;
+    const chars       = parseInt(document.getElementById('talent-chars').value) || 1;
+
+    // Update hints
+    if (mins > 0) {
+      const wpm = parseFloat(document.getElementById('wpm').value) || 130;
+      const lpm = parseFloat(document.getElementById('lpm').value) || 8;
+      document.getElementById('src-hint').innerHTML =
+        `≈ <strong>${fmtMins(mins)}</strong> of audio &nbsp;·&nbsp; ~${Math.round(words).toLocaleString()} words &nbsp;·&nbsp; ~${Math.round(mins * lpm)} lines &nbsp;·&nbsp; ${fmtHrs(recordedHrs)} recorded`;
+      document.getElementById('studio-hours-hint').textContent = `Auto: ${fmtHrs(recordedHrs)} (finished audio × ${efficiency} efficiency ratio)`;
+      document.getElementById('dir-hours-hint').textContent    = `Auto: ${fmtHrs(recordedHrs)} (matches studio session time)`;
+      document.getElementById('post-hours-hint').textContent   = `Auto: ${fmtHrs(postHrs)} (${fmtHrs(recordedHrs)} recorded × ${postRatio} edit ratio)`;
+    } else {
+      document.getElementById('src-hint').textContent = 'Enter a value above to see your estimate.';
+      document.getElementById('studio-hours-hint').textContent = '—';
+      document.getElementById('dir-hours-hint').textContent    = '—';
+      document.getElementById('post-hours-hint').textContent   = '—';
+    }
+
+    if (mins <= 0) {
+      document.getElementById('results-content').innerHTML = '<p class="result-empty">Enter a source metric above to see your estimate.</p>';
+      return;
+    }
+
+    const rows = [];
+    let totalLo = 0, totalHi = 0;
+
+    // Script writing
+    if (document.getElementById('chk-script').checked) {
+      const lo = parseFloat(document.getElementById('script-lo').value) || 0;
+      const hi = estMode === 'range' ? (parseFloat(document.getElementById('script-hi').value) || lo) : lo;
+      const cLo = words * lo, cHi = words * hi;
+      totalLo += cLo; totalHi += cHi;
+      rows.push({ label: 'Script writing', lo: cLo, hi: cHi });
+    }
+
+    // Voice talent
+    if (document.getElementById('chk-talent').checked) {
+      const type = document.getElementById('union-type').value;
+      let cLo = 0, cHi = 0, hint = '';
+
+      if (type === 'sag' || type === 'equity') {
+        const sessionFee = parseFloat(document.getElementById('sag-rate').value) || 978;
+        const sessionLen = parseFloat(document.getElementById('sag-hrs').value) || 4;
+        const hrsPerChar = recordedHrs / chars;
+        const sessPerChar = Math.max(1, Math.ceil(hrsPerChar / sessionLen));
+        const totalSessions = sessPerChar * chars;
+        cLo = cHi = totalSessions * sessionFee;
+        hint = `~${totalSessions} sessions (${chars} actor${chars>1?'s':''}  × ${sessPerChar} session${sessPerChar>1?'s':''} each)`;
+        document.getElementById('sag-sessions-hint').textContent = hint;
+      } else if (type === 'nonunion-studio' || type === 'nonunion-remote') {
+        const lo = parseFloat(document.getElementById('nu-lo').value) || 0;
+        const hi = estMode === 'range' ? (parseFloat(document.getElementById('nu-hi').value) || lo) : lo;
+        const talentHrs = recordedHrs; // equal distribution cancels chars
+        cLo = talentHrs * lo * chars;
+        cHi = talentHrs * hi * chars;
+        document.getElementById('nu-hours-hint').textContent = `Auto: ${fmtHrs(talentHrs)} total recorded talent time`;
+      } else if (type === 'manual') {
+        cLo = parseFloat(document.getElementById('manual-lo').value) || 0;
+        cHi = estMode === 'range' ? (parseFloat(document.getElementById('manual-hi').value) || cLo) : cLo;
+      }
+
+      totalLo += cLo; totalHi += cHi;
+      rows.push({ label: 'Voice talent', lo: cLo, hi: cHi });
+    }
+
+    // Studio / engineer
+    if (document.getElementById('chk-studio').checked) {
+      const lo = parseFloat(document.getElementById('studio-lo').value) || 0;
+      const hi = estMode === 'range' ? (parseFloat(document.getElementById('studio-hi').value) || lo) : lo;
+      const cLo = recordedHrs * lo, cHi = recordedHrs * hi;
+      totalLo += cLo; totalHi += cHi;
+      rows.push({ label: 'Studio / Engineer', lo: cLo, hi: cHi });
+    }
+
+    // Voice direction
+    if (document.getElementById('chk-dir').checked) {
+      if (dirMode === 'separate') {
+        const lo = parseFloat(document.getElementById('dir-lo').value) || 0;
+        const hi = estMode === 'range' ? (parseFloat(document.getElementById('dir-hi').value) || lo) : lo;
+        const cLo = recordedHrs * lo, cHi = recordedHrs * hi;
+        totalLo += cLo; totalHi += cHi;
+        rows.push({ label: 'Voice direction', lo: cLo, hi: cHi });
+      } else {
+        rows.push({ label: 'Voice direction', lo: null, hi: null, note: 'Included in studio rate' });
+      }
+    }
+
+    // Post-production
+    if (document.getElementById('chk-post').checked) {
+      const lo = parseFloat(document.getElementById('post-lo').value) || 0;
+      const hi = estMode === 'range' ? (parseFloat(document.getElementById('post-hi').value) || lo) : lo;
+      const cLo = postHrs * lo, cHi = postHrs * hi;
+      totalLo += cLo; totalHi += cHi;
+      rows.push({ label: 'Post-production', lo: cLo, hi: cHi });
+    }
+
+    // Buyout
+    if (document.getElementById('chk-buyout').checked) {
+      if (buyoutMode === 'included') {
+        rows.push({ label: 'Buyout / Licensing', lo: null, hi: null, note: 'Included in session fee' });
+      } else if (buyoutMode === 'flat') {
+        const fee = parseFloat(document.getElementById('buyout-fee').value) || 0;
+        const c = fee * chars;
+        totalLo += c; totalHi += c;
+        document.getElementById('buyout-chars-hint').textContent = chars + ' character' + (chars > 1 ? 's' : '');
+        rows.push({ label: 'Buyout / Licensing', lo: c, hi: c });
+      } else {
+        rows.push({ label: 'Buyout / Licensing', lo: 0, hi: 0, note: 'None' });
+      }
+    }
+
+    // Render table
+    let html = '<table class="result-table">';
+    rows.forEach(r => {
+      const costStr = r.note ? `<em style="color:var(--muted);font-size:0.82rem">${r.note}</em>` : fmtRange(r.lo, r.hi);
+      html += `<tr><td class="row-label">${r.label}</td><td>${costStr}</td></tr>`;
+    });
+    html += `<tr class="row-total"><td>Total</td><td>${fmtRange(totalLo, totalHi)}</td></tr>`;
+    if (mins > 0) {
+      html += `<tr class="row-metric"><td>Per finished minute</td><td>${fmtRange(totalLo / mins, totalHi / mins)}</td></tr>`;
+      if (words > 0) html += `<tr class="row-metric"><td>Per source word</td><td>${fmtRange(totalLo / words, totalHi / words)}</td></tr>`;
+    }
+    html += '</table>';
+    document.getElementById('results-content').innerHTML = html;
+  }
+
+  function fmtMins(m) {
+    const h = Math.floor(m / 60), min = Math.round(m % 60);
+    if (h === 0) return min + ' min';
+    return h + 'h ' + (min ? min + 'm' : '');
+  }
+
+  function copyResults() {
+    const el = document.getElementById('results-content');
+    const rows = el.querySelectorAll('tr');
+    if (!rows.length) return;
+    const lines = [];
+    rows.forEach(r => {
+      const cells = r.querySelectorAll('td');
+      if (cells.length >= 2) lines.push(cells[0].textContent.trim() + '\t' + cells[1].textContent.trim());
+    });
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
+      const btn = document.getElementById('copy-btn');
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!'; btn.classList.add('success');
+      setTimeout(() => { btn.textContent = orig; btn.classList.remove('success'); }, 1500);
+    });
+  }
+
+  // Init
+  setMode('range');
+  onUnionChange();
+  recalc();
+</script>
+</body>
+</html>

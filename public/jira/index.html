@@ -217,18 +217,33 @@
 
     footer { border-top: 1px solid var(--border); padding: 24px; text-align: center; color: var(--muted); font-size: 0.8rem; }
 
+    details.how-to { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin-bottom: 32px; }
+    details.how-to > summary { padding: 14px 18px; cursor: pointer; font-size: 0.9rem; font-weight: 600; user-select: none; list-style: none; display: flex; align-items: center; justify-content: space-between; color: var(--text); }
+    details.how-to > summary::-webkit-details-marker { display: none; }
+    details.how-to > summary::after { content: '+'; color: var(--muted); font-size: 1.2rem; font-weight: 400; line-height: 1; }
+    details.how-to[open] > summary::after { content: '−'; }
+    details.how-to > .prose { padding: 14px 18px 18px; border-top: 1px solid var(--border); }
+
     @media (max-width: 600px) {
       .converter { grid-template-columns: 1fr; }
       .arrow-col { flex-direction: row; padding-top: 0; }
       .arrow-icon { transform: rotate(90deg); }
     }
+    [data-theme="light"] { --bg: #f5f6fb; --surface: #ffffff; --surface2: #edf0f8; --border: #d4d9ef; --text: #1a1d27; --muted: #5a6180; }
+    .theme-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 5px 10px; line-height: 1; transition: background 0.15s, color 0.15s; font-family: var(--font); }
+    .theme-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
   </style>
+  <script>(function(){var t=localStorage.getItem('gpt-theme')||(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.setAttribute('data-theme',t);})();</script>
 </head>
 <body>
 
 <header>
+  <!-- HEADER -->
   <span class="logo">Game<span>Prod</span>Tools</span>
-  <a href="/" style="font-size:0.85rem;color:var(--muted);">← All tools</a>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <a href="/" style="font-size:0.85rem;color:var(--muted);">← All tools</a>
+    <button class="theme-btn" onclick="toggleTheme()" title="Toggle theme">◑</button>
+  </div>
 </header>
 
 <div class="container">
@@ -285,7 +300,12 @@
   <div class="panel" id="panel-toJira">
     <div class="converter">
       <div>
-        <div class="field-label">Hours (decimal or integer)</div>
+        <div class="field-label">Input format</div>
+        <div class="format-chips" id="toJira-in-chips">
+          <span class="chip active" data-format="hours"   onclick="selectInputFormat(this, 'toJira')">Hours (decimal)</span>
+          <span class="chip"        data-format="minutes" onclick="selectInputFormat(this, 'toJira')">Minutes</span>
+          <span class="chip"        data-format="days"    onclick="selectInputFormat(this, 'toJira')">Days (decimal)</span>
+        </div>
         <textarea id="input-toJira" placeholder="13.5&#10;40&#10;8.25&#10;0.5&#10;120"></textarea>
         <div class="error-msg" id="error-toJira"></div>
       </div>
@@ -306,12 +326,15 @@
 
   <hr>
 
-  <div class="prose" style="margin-bottom:40px;">
-    <h2>How to use</h2>
-    <p>Paste one Jira time value per line into the input box and click Convert. You can paste directly from a Jira column, spreadsheet cell, or anywhere else — the converter handles it line by line and outputs a matching list you can paste straight back in.</p>
-    <p>The <strong>Hours per day</strong> and <strong>Days per week</strong> settings should match your Jira project configuration. The defaults (8h/day, 5d/week) are Jira's own defaults. If your team uses 7.5h days, change it once and all conversions update.</p>
-    <p>For <strong>bulk conversion</strong>, paste an entire spreadsheet column of Jira values. Each line is converted independently and the output preserves the same line order, so you can paste results back into a spreadsheet without realigning.</p>
-  </div>
+  <details class="how-to">
+    <summary>How to use</summary>
+    <div class="prose">
+      <p>Paste one Jira time value per line into the input box and click Convert. You can paste directly from a Jira column, spreadsheet cell, or anywhere else — the converter handles it line by line and outputs a matching list you can paste straight back in.</p>
+      <p>The <strong>Hours per day</strong> and <strong>Days per week</strong> settings should match your Jira project configuration. The defaults (8h/day, 5d/week) are Jira's own defaults. If your team uses 7.5h days, change it once and all conversions update.</p>
+      <p>For <strong>bulk conversion</strong>, paste an entire spreadsheet column of Jira values. Each line is converted independently and the output preserves the same line order, so you can paste results back into a spreadsheet without realigning.</p>
+      <p>On the <strong>Hours → Jira</strong> tab, use the <strong>Input format</strong> chips to tell the converter what unit your numbers are in — hours, raw minutes, or decimal days. This is useful when copying from timesheets or spreadsheets that use different units.</p>
+    </div>
+  </details>
 
   <h2 style="margin-bottom:20px;">Format reference</h2>
   <table class="ref-table">
@@ -353,12 +376,11 @@
   </div>
 </div>
 
-<footer>
-  <p>GameProdTools — free tools for game producers and project managers. No login, no tracking, no nonsense.</p>
-</footer>
+<footer><!-- FOOTER --></footer>
 
 <script>
-  let currentFormat = { toHours: 'hours' };
+  function toggleTheme(){var n=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('gpt-theme',n);}
+  let currentFormat = { toHours: 'hours', toJira: 'hours' };
 
   function getSettings() {
     return {
@@ -444,6 +466,7 @@
     const errEl = document.getElementById('error-toJira');
     const outEl = document.getElementById('output-toJira');
     const settings = getSettings();
+    const inputFmt = currentFormat.toJira;
 
     const lines = raw.split('\n');
     const results = [];
@@ -452,17 +475,27 @@
     for (const line of lines) {
       const trimmed = line.trim();
       if (!trimmed) { results.push(''); continue; }
-      const hours = parseFloat(trimmed);
-      if (isNaN(hours) || hours < 0) {
+      const val = parseFloat(trimmed);
+      if (isNaN(val) || val < 0) {
         results.push(`⚠ not a valid number: "${trimmed}"`);
         hadError = true;
       } else {
-        results.push(minutesToJiraStr(hours * 60, settings));
+        let totalMinutes;
+        if (inputFmt === 'hours')   totalMinutes = val * 60;
+        else if (inputFmt === 'minutes') totalMinutes = val;
+        else if (inputFmt === 'days')    totalMinutes = val * settings.hoursPerDay * 60;
+        results.push(minutesToJiraStr(totalMinutes, settings));
       }
     }
 
     outEl.value = results.join('\n');
-    errEl.textContent = hadError ? 'Some lines could not be parsed — enter plain numbers (e.g. 13.5).' : '';
+    errEl.textContent = hadError ? 'Some lines could not be parsed — enter plain numbers.' : '';
+  }
+
+  function selectInputFormat(el, key) {
+    el.closest('.format-chips').querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    currentFormat[key] = el.dataset.format;
   }
 
   function selectFormat(el, panel) {

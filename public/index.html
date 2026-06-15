@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GameProdTools — Free Tools for Game Producers</title>
-  <meta name="description" content="A growing suite of free, no-login web tools for game producers and project managers. Jira time converters, allocation calculators, sprint planners, localisation estimators, and more. Paste in, copy out.">
+  <title>GameProdTools</title>
+  <meta name="description" content="Free, no-login web tools for game producers and project managers.">
+  <script>(function(){var t=localStorage.getItem('gpt-theme')||(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.setAttribute('data-theme',t);})();</script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -12,12 +13,19 @@
       --accent: #4f6ef7; --accent-hover: #6b85ff; --text: #e2e4f0; --muted: #7b82a8;
       --radius: 8px; --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
     }
+    [data-theme="light"] {
+      --bg: #f5f6fb; --surface: #ffffff; --surface2: #edf0f8; --border: #d4d9ef;
+      --text: #1a1d27; --muted: #5a6180;
+    }
     body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; }
     a { color: var(--accent); text-decoration: none; }
 
     header { border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; }
     .logo { font-weight: 700; font-size: 1rem; color: var(--muted); letter-spacing: 0.04em; }
     .logo span { color: var(--text); }
+
+    .theme-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 5px 10px; line-height: 1; transition: background 0.15s, color 0.15s; font-family: var(--font); }
+    .theme-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
 
     .container { max-width: 900px; margin: 0 auto; padding: 56px 24px 80px; }
     h1 { font-size: 1.9rem; font-weight: 700; margin-bottom: 10px; }
@@ -31,6 +39,7 @@
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 22px 22px 18px; text-decoration: none; color: var(--text);
       transition: border-color 0.15s, transform 0.1s; display: flex; flex-direction: column;
+      position: relative;
     }
     .card:hover { border-color: var(--accent); transform: translateY(-2px); }
     .card-icon { font-size: 1.4rem; margin-bottom: 12px; }
@@ -39,81 +48,248 @@
     .card-tags { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
     .tag { font-size: 0.7rem; color: var(--accent); background: rgba(79,110,247,0.1); border-radius: 20px; padding: 2px 9px; }
 
+    /* Admin mode */
+    .admin-bar {
+      background: #2a1a00; border-bottom: 1px solid #5a3a00; padding: 10px 24px;
+      display: flex; align-items: center; gap: 12px; font-size: 0.8rem; color: #f5a623;
+    }
+    .admin-bar strong { color: #ffc94a; }
+
+    .card.card--hidden { opacity: 0.35; border-style: dashed; }
+    .card.card--hidden:hover { transform: none; border-color: var(--border); }
+
+    .card-toggle {
+      position: absolute; top: 10px; right: 10px;
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 4px;
+      color: var(--muted); font-size: 0.68rem; padding: 2px 8px; cursor: pointer;
+      font-family: var(--font); line-height: 1.6; transition: background 0.1s, color 0.1s; z-index: 2;
+    }
+    .card-toggle:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .card.card--hidden .card-toggle { color: var(--text); background: #2a3a1a; border-color: #3a5a2a; }
+    .card.card--hidden .card-toggle:hover { background: #3a6a2a; }
+
+    body.is-admin .card { pointer-events: none; }
+    body.is-admin .card-toggle { pointer-events: all; }
+
+    /* Auth modal */
+    #auth-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 300; display: none; align-items: center; justify-content: center; }
+    #auth-modal.visible { display: flex; }
+    #auth-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px; max-width: 360px; width: calc(100% - 48px); }
+    #auth-box h2 { font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
+    #auth-box p { font-size: 0.82rem; color: var(--muted); margin-bottom: 20px; }
+    .auth-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 5px; color: var(--text); padding: 9px 12px; font-size: 0.9rem; font-family: var(--font); margin-bottom: 10px; }
+    .auth-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    #auth-error { color: #f66; font-size: 0.78rem; min-height: 18px; margin-bottom: 12px; }
+    .auth-submit { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: var(--radius); padding: 10px; font-size: 0.875rem; font-weight: 600; cursor: pointer; font-family: var(--font); transition: background 0.15s; }
+    .auth-submit:hover { background: var(--accent-hover); }
+
     footer { border-top: 1px solid var(--border); padding: 24px; text-align: center; color: var(--muted); font-size: 0.8rem; }
   </style>
 </head>
 <body>
+
+<!-- Auth modal (shown when ?admin is in URL) -->
+<div id="auth-modal">
+  <div id="auth-box">
+    <h2 id="auth-title">Admin access</h2>
+    <p id="auth-desc">Enter your admin password to manage tool visibility.</p>
+    <form id="auth-form" onsubmit="handleAuth(event)">
+      <input class="auth-input" type="password" id="auth-pw" placeholder="Password" autocomplete="current-password">
+      <input class="auth-input" type="password" id="auth-pw2" placeholder="Confirm password" autocomplete="new-password" style="display:none">
+      <div id="auth-error"></div>
+      <button class="auth-submit" type="submit">Continue</button>
+    </form>
+  </div>
+</div>
+
+<div id="admin-bar" class="admin-bar" style="display:none">
+  <strong>Admin mode</strong> — toggle tools on/off below. Changes are saved instantly.
+  <span style="margin-left:auto;color:var(--muted)">Bookmark <code style="color:#f5a623">gameprodtools.com?admin</code> to return here</span>
+</div>
+
 <header>
+  <!-- HEADER -->
   <span class="logo">Game<span>Prod</span>Tools</span>
-  <span style="font-size:0.8rem;color:var(--muted);">gameprodtools.com</span>
+  <button class="theme-btn" onclick="toggleTheme()" title="Toggle theme">◑</button>
 </header>
 
 <div class="container">
   <h1>Tools for game producers</h1>
-  <p class="subtitle">Free, no-login utilities built for the day-to-day of game production. Jira formats, allocation maths, sprint planning, localisation estimates. Paste in, copy out — nothing to install.</p>
+  <p class="subtitle">Free, no-login utilities built for the day-to-day of game production. Paste in, copy out — nothing to install.</p>
 
   <div class="section-label">Available now</div>
-  <div class="grid">
+  <div class="grid" id="tool-grid">
 
-    <a class="card" href="/jira-time-converter/">
+    <a class="card" href="/jira/" data-tool="jira">
       <div class="card-icon">⏱</div>
       <h2>Jira Time Format Converter</h2>
       <p>Convert 1w 2d 3h 30m to hours, decimal days, or minutes. Bidirectional. Paste a full column, get a full column back.</p>
       <div class="card-tags"><span class="tag">Jira</span><span class="tag">Time</span></div>
     </a>
 
-    <a class="card" href="/multi-project-allocation/">
+    <a class="card" href="/alloc/" data-tool="alloc">
       <div class="card-icon">📊</div>
       <h2>Multi-Project Allocation Calculator</h2>
       <p>Map your team across projects with allocation % and role-based efficiency rates. See true effective capacity per project per sprint.</p>
       <div class="card-tags"><span class="tag">Capacity</span><span class="tag">Planning</span><span class="tag">Sprint</span></div>
     </a>
 
-    <a class="card" href="/working-days/">
+    <a class="card" href="/days/" data-tool="days">
       <div class="card-icon">📅</div>
       <h2>Working Days Calculator</h2>
       <p>Count business days between dates or add working days to a date. UK and US holidays built in, custom studio shutdowns supported.</p>
       <div class="card-tags"><span class="tag">Dates</span><span class="tag">Milestones</span></div>
     </a>
 
-    <a class="card" href="/localisation-cost/">
+    <a class="card" href="/loc/" data-tool="loc">
       <div class="card-icon">🌍</div>
       <h2>Localisation Cost Estimator</h2>
       <p>Enter word count and target languages to get a cost range at current market rates. All rates are editable and saved per browser.</p>
       <div class="card-tags"><span class="tag">Localisation</span><span class="tag">Budget</span></div>
     </a>
 
-    <a class="card" href="/bug-burn-rate/">
+    <a class="card" href="/burn/" data-tool="burn">
       <div class="card-icon">🐛</div>
       <h2>Bug Burn Rate Calculator</h2>
       <p>Given open bug count, daily close rate, and target ship date — will you make it? Instant go/no-go readiness signal with projection chart.</p>
       <div class="card-tags"><span class="tag">QA</span><span class="tag">Release</span></div>
     </a>
 
-    <a class="card" href="/jira-csv-builder/">
+    <a class="card" href="/csv/" data-tool="csv">
       <div class="card-icon">📥</div>
       <h2>Jira CSV Import Builder</h2>
       <p>Build a correctly formatted Jira bulk-import CSV without wrestling with column names. Pick fields, fill rows, download the file.</p>
       <div class="card-tags"><span class="tag">Jira</span><span class="tag">Import</span></div>
     </a>
 
-    <a class="card" href="/story-points/">
+    <a class="card" href="/points/" data-tool="points">
       <div class="card-icon">🔢</div>
       <h2>Story Points ↔ Hours</h2>
       <p>Convert between story points and hours using your team's actual velocity. Bulk conversion supported. Rounds to Fibonacci, linear, or t-shirt scale.</p>
       <div class="card-tags"><span class="tag">Jira</span><span class="tag">Estimation</span></div>
     </a>
 
-    <a class="card" href="/string-expansion/">
+    <a class="card" href="/strings/" data-tool="strings">
       <div class="card-icon">📐</div>
       <h2>Localisation String Expansion</h2>
       <p>See how much your UI text will grow in each target language. Plan UI budgets before strings are translated. Editable expansion rates per language.</p>
       <div class="card-tags"><span class="tag">Localisation</span><span class="tag">UI</span></div>
     </a>
 
+    <a class="card" href="/vo/" data-tool="vo">
+      <div class="card-icon">🎙</div>
+      <h2>Dialogue Production Cost Calculator</h2>
+      <p>Estimate VO recording costs from word count, line count, or minutes of audio. Covers talent, studio, direction, script, and post. Union and non-union rates.</p>
+      <div class="card-tags"><span class="tag">Audio</span><span class="tag">VO</span><span class="tag">Budget</span></div>
+    </a>
+
   </div>
 </div>
 
-<footer>GameProdTools — free tools for game producers and project managers. No login, no accounts, no nonsense.</footer>
+<footer><!-- FOOTER --></footer>
+
+<script>
+  function toggleTheme(){var n=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('gpt-theme',n);}
+
+  const HIDDEN_KEY = 'gpt-hidden-tools';
+  const HASH_KEY   = 'gpt-admin-hash';
+  const isAdmin    = new URLSearchParams(location.search).has('admin');
+  let adminUnlocked = false;
+
+  // ── SHA-256 ────────────────────────────────────────────────────────
+  async function sha256(str) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+  }
+
+  // ── Auth modal ────────────────────────────────────────────────────
+  const storedHash = localStorage.getItem(HASH_KEY);
+  const isSetup    = !storedHash;
+
+  if (isAdmin) {
+    const modal = document.getElementById('auth-modal');
+    modal.classList.add('visible');
+    document.getElementById('auth-title').textContent = isSetup ? 'Set admin password' : 'Admin access';
+    document.getElementById('auth-desc').textContent  = isSetup
+      ? 'Choose a password to protect admin mode. It is hashed in your browser — never sent anywhere.'
+      : 'Enter your password to manage tool visibility.';
+    if (isSetup) document.getElementById('auth-pw2').style.display = '';
+    document.getElementById('auth-pw').focus();
+  }
+
+  async function handleAuth(e) {
+    e.preventDefault();
+    const pw  = document.getElementById('auth-pw').value;
+    const pw2 = document.getElementById('auth-pw2').value;
+    const err = document.getElementById('auth-error');
+    err.textContent = '';
+
+    if (!pw) { err.textContent = 'Enter a password.'; return; }
+
+    if (isSetup) {
+      if (pw !== pw2) { err.textContent = 'Passwords do not match.'; return; }
+      const hash = await sha256(pw);
+      localStorage.setItem(HASH_KEY, hash);
+      activateAdmin();
+    } else {
+      const hash = await sha256(pw);
+      if (hash === storedHash) {
+        activateAdmin();
+      } else {
+        err.textContent = 'Incorrect password.';
+        document.getElementById('auth-pw').value = '';
+        document.getElementById('auth-pw').focus();
+      }
+    }
+  }
+
+  function activateAdmin() {
+    document.getElementById('auth-modal').classList.remove('visible');
+    adminUnlocked = true;
+    document.body.classList.add('is-admin');
+    document.getElementById('admin-bar').style.display = 'flex';
+    document.querySelectorAll('.card[data-tool]').forEach(addAdminToggle);
+    applyVisibility();
+  }
+
+  // ── Tool visibility ───────────────────────────────────────────────
+  function getHidden() {
+    try { return new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]')); }
+    catch { return new Set(); }
+  }
+  function saveHidden(set) { localStorage.setItem(HIDDEN_KEY, JSON.stringify([...set])); }
+
+  function applyVisibility() {
+    const hidden = getHidden();
+    document.querySelectorAll('.card[data-tool]').forEach(card => {
+      const slug = card.dataset.tool;
+      if (adminUnlocked) {
+        card.classList.toggle('card--hidden', hidden.has(slug));
+        card.style.display = '';
+      } else {
+        card.style.display = hidden.has(slug) ? 'none' : '';
+      }
+    });
+  }
+
+  function addAdminToggle(card) {
+    const slug = card.dataset.tool;
+    const btn  = document.createElement('button');
+    btn.className = 'card-toggle';
+    function updateLabel() { btn.textContent = getHidden().has(slug) ? 'Show' : 'Hide'; }
+    btn.addEventListener('click', e => {
+      e.preventDefault();
+      const hidden = getHidden();
+      if (hidden.has(slug)) hidden.delete(slug); else hidden.add(slug);
+      saveHidden(hidden);
+      applyVisibility();
+      updateLabel();
+    });
+    updateLabel();
+    card.appendChild(btn);
+  }
+
+  applyVisibility();
+</script>
 </body>
 </html>

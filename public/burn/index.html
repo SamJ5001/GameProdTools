@@ -117,17 +117,32 @@
     code { font-family: var(--mono); background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 0.85em; }
     footer { border-top: 1px solid var(--border); padding: 24px; text-align: center; color: var(--muted); font-size: 0.8rem; }
 
+    details.how-to { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin-bottom: 32px; }
+    details.how-to > summary { padding: 14px 18px; cursor: pointer; font-size: 0.9rem; font-weight: 600; user-select: none; list-style: none; display: flex; align-items: center; justify-content: space-between; color: var(--text); }
+    details.how-to > summary::-webkit-details-marker { display: none; }
+    details.how-to > summary::after { content: '+'; color: var(--muted); font-size: 1.2rem; font-weight: 400; line-height: 1; }
+    details.how-to[open] > summary::after { content: '−'; }
+    details.how-to > .prose { padding: 14px 18px 18px; border-top: 1px solid var(--border); }
+
     @media (max-width: 600px) {
       .inputs-grid { grid-template-columns: 1fr 1fr; }
       .stats-grid { grid-template-columns: 1fr 1fr; }
     }
+    [data-theme="light"] { --bg: #f5f6fb; --surface: #ffffff; --surface2: #edf0f8; --border: #d4d9ef; --text: #1a1d27; --muted: #5a6180; }
+    .theme-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 5px 10px; line-height: 1; transition: background 0.15s, color 0.15s; font-family: var(--font); }
+    .theme-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
   </style>
+  <script>(function(){var t=localStorage.getItem('gpt-theme')||(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.setAttribute('data-theme',t);})();</script>
 </head>
 <body>
 
 <header>
+  <!-- HEADER -->
   <span class="logo">Game<span>Prod</span>Tools</span>
-  <a href="/" style="font-size:0.85rem;color:var(--muted);">← All tools</a>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <a href="/" style="font-size:0.85rem;color:var(--muted);">← All tools</a>
+    <button class="theme-btn" onclick="toggleTheme()" title="Toggle theme">◑</button>
+  </div>
 </header>
 
 <div class="container">
@@ -228,17 +243,20 @@
   </div>
 
   <hr>
-  <h2 class="section">How to use this</h2>
-  <div class="prose">
-    <p><strong>Open bugs today</strong>: your total verified open bug count right now. <strong>Bugs closed per day</strong>: how many your team is averaging — the trailing 7-day average is more reliable than today's number. <strong>New bugs per day</strong>: if your inflow is non-zero (common in alpha), include it to get a net burn rate.</p>
-    <p>The projection assumes a constant daily rate across working days. Real projects spike and slow, so treat this as a directional signal, not a guarantee. If you're showing amber, look at whether your close rate is accelerating; if red, you probably need to triage scope or add QA resource.</p>
-    <p>The <strong>priority breakdown</strong> is optional — fill it in if you want to see which priority tier is your bottleneck.</p>
-  </div>
+  <details class="how-to">
+    <summary>How to use</summary>
+    <div class="prose">
+      <p><strong>Open bugs today</strong>: your total verified open bug count right now. <strong>Bugs closed per day</strong>: how many your team is averaging — the trailing 7-day average is more reliable than today's number. <strong>New bugs per day</strong>: if your inflow is non-zero (common in alpha), include it to get a net burn rate.</p>
+      <p>The projection assumes a constant daily rate across working days. Real projects spike and slow, so treat this as a directional signal, not a guarantee. If you're showing amber, look at whether your close rate is accelerating; if red, you probably need to triage scope or add QA resource.</p>
+      <p>The <strong>priority breakdown</strong> is optional — fill it in if you want to see which priority tier is your bottleneck.</p>
+    </div>
+  </details>
 </div>
 
-<footer>GameProdTools — free tools for game producers and project managers. No login, no tracking, no nonsense.</footer>
+<footer><!-- FOOTER --></footer>
 
 <script>
+  function toggleTheme(){var n=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('gpt-theme',n);}
   const LS_KEY = 'gpt-bug-burn';
 
   function workingDaysBetween(start, end, daysPerWeek) {
