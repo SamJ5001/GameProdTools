@@ -95,7 +95,6 @@
     <p id="auth-desc">Enter your admin password to manage tool visibility.</p>
     <form id="auth-form" onsubmit="handleAuth(event)">
       <input class="auth-input" type="password" id="auth-pw" placeholder="Password" autocomplete="current-password">
-      <input class="auth-input" type="password" id="auth-pw2" placeholder="Confirm password" autocomplete="new-password" style="display:none">
       <div id="auth-error"></div>
       <button class="auth-submit" type="submit">Continue</button>
     </form>
@@ -191,55 +190,34 @@
 <script>
   function toggleTheme(){var n=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('gpt-theme',n);}
 
-  const HIDDEN_KEY = 'gpt-hidden-tools';
-  const HASH_KEY   = 'gpt-admin-hash';
-  const isAdmin    = new URLSearchParams(location.search).has('admin');
+  const HIDDEN_KEY  = 'gpt-hidden-tools';
+  const ADMIN_HASH  = '3c482f4fad89944783d47316f4ad43e3fc3630d1a81facad93a99f165be971eb';
+  const isAdmin     = new URLSearchParams(location.search).has('admin');
   let adminUnlocked = false;
 
-  // ── SHA-256 ────────────────────────────────────────────────────────
   async function sha256(str) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
   }
 
-  // ── Auth modal ────────────────────────────────────────────────────
-  const storedHash = localStorage.getItem(HASH_KEY);
-  const isSetup    = !storedHash;
-
   if (isAdmin) {
-    const modal = document.getElementById('auth-modal');
-    modal.classList.add('visible');
-    document.getElementById('auth-title').textContent = isSetup ? 'Set admin password' : 'Admin access';
-    document.getElementById('auth-desc').textContent  = isSetup
-      ? 'Choose a password to protect admin mode. It is hashed in your browser — never sent anywhere.'
-      : 'Enter your password to manage tool visibility.';
-    if (isSetup) document.getElementById('auth-pw2').style.display = '';
+    document.getElementById('auth-modal').classList.add('visible');
     document.getElementById('auth-pw').focus();
   }
 
   async function handleAuth(e) {
     e.preventDefault();
     const pw  = document.getElementById('auth-pw').value;
-    const pw2 = document.getElementById('auth-pw2').value;
     const err = document.getElementById('auth-error');
     err.textContent = '';
-
     if (!pw) { err.textContent = 'Enter a password.'; return; }
-
-    if (isSetup) {
-      if (pw !== pw2) { err.textContent = 'Passwords do not match.'; return; }
-      const hash = await sha256(pw);
-      localStorage.setItem(HASH_KEY, hash);
+    const hash = await sha256(pw);
+    if (hash === ADMIN_HASH) {
       activateAdmin();
     } else {
-      const hash = await sha256(pw);
-      if (hash === storedHash) {
-        activateAdmin();
-      } else {
-        err.textContent = 'Incorrect password.';
-        document.getElementById('auth-pw').value = '';
-        document.getElementById('auth-pw').focus();
-      }
+      err.textContent = 'Incorrect password.';
+      document.getElementById('auth-pw').value = '';
+      document.getElementById('auth-pw').focus();
     }
   }
 
