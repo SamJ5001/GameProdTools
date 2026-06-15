@@ -107,7 +107,7 @@
     .theme-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 5px 10px; line-height: 1; transition: background 0.15s, color 0.15s; font-family: var(--font); }
     .theme-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
   </style>
-  <script>(function(){var t=localStorage.getItem('gpt-theme')||(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.setAttribute('data-theme',t);})();</script>
+  <script>(function(){var t=localStorage.getItem('gpt-theme')||'dark';document.documentElement.setAttribute('data-theme',t);})();</script>
 </head>
 <body>
 
