@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jira CSV Import Builder — GameProdTools</title>
+  <meta name="description" content="Build a correctly formatted Jira bulk-import CSV without wrestling with column names. Add rows, pick your fields, download the file. Free tool for game producers.">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a; --border: #2e3350;
+      --accent: #4f6ef7; --accent-hover: #6b85ff; --text: #e2e4f0; --muted: #7b82a8;
+      --success: #3ecf8e; --warn: #f5a623; --error: #f66;
+      --radius: 8px; --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); }
+    header { border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; gap: 16px; }
+    .logo { font-weight: 700; font-size: 0.95rem; color: var(--muted); letter-spacing: 0.04em; }
+    .logo span { color: var(--text); }
+    .container { max-width: 1100px; margin: 0 auto; padding: 48px 24px 80px; }
+    h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 8px; }
+    .subtitle { color: var(--muted); margin-bottom: 36px; font-size: 0.95rem; }
+
+    .layout { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } }
+
+    /* Field selector sidebar */
+    .field-panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; position: sticky; top: 20px;
+    }
+    .field-panel-title { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; margin-bottom: 12px; }
+    .field-list { display: flex; flex-direction: column; gap: 2px; }
+    .field-item { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-radius: 5px; cursor: pointer; transition: background 0.1s; }
+    .field-item:hover { background: var(--surface2); }
+    .field-item input[type="checkbox"] { accent-color: var(--accent); width: 14px; height: 14px; flex-shrink: 0; cursor: pointer; }
+    .field-item label { font-size: 0.82rem; color: var(--text); cursor: pointer; flex: 1; }
+    .field-item.required label { color: var(--muted); }
+    .req-badge { font-size: 0.65rem; color: var(--accent); background: rgba(79,110,247,0.15); border-radius: 3px; padding: 1px 4px; flex-shrink: 0; }
+
+    /* Main area */
+    .main-area {}
+    .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+    .btn { background: var(--accent); color: #fff; border: none; border-radius: var(--radius); padding: 9px 18px; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background 0.15s; white-space: nowrap; }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn.secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.success { background: var(--success); color: #0f1117; }
+    .btn.danger { background: rgba(255,102,102,0.1); color: var(--error); border: 1px solid rgba(255,102,102,0.3); }
+    .btn.danger:hover { background: rgba(255,102,102,0.2); }
+
+    .row-count { font-size: 0.8rem; color: var(--muted); margin-left: auto; }
+
+    .table-wrap { border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; margin-bottom: 16px; }
+    table.issue-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 400px; }
+    .issue-table th { background: var(--surface2); padding: 0; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); white-space: nowrap; }
+    .issue-table th:last-child { border-right: none; }
+    .th-inner { padding: 8px 10px; display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+    .issue-table td { padding: 0; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); }
+    .issue-table td:last-child { border-right: none; }
+    .issue-table tr:last-child td { border-bottom: none; }
+    .issue-table tr:hover { background: rgba(79,110,247,0.03); }
+
+    .cell-in {
+      background: transparent; border: none; color: var(--text); font-family: var(--font);
+      font-size: 0.82rem; padding: 9px 10px; width: 100%; outline: none; min-width: 80px;
+      transition: background 0.1s;
+    }
+    .cell-in:focus { background: rgba(79,110,247,0.08); }
+    select.cell-in { cursor: pointer; min-width: 100px; }
+    select.cell-in option { background: var(--surface2); }
+
+    .row-num { color: var(--muted); font-family: var(--mono); font-size: 0.75rem; padding: 9px 10px; text-align: center; width: 32px; border-right: 1px solid var(--border); }
+    .del-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.85rem; padding: 9px 10px; opacity: 0.4; transition: all 0.15s; }
+    .del-btn:hover { color: var(--error); opacity: 1; }
+
+    .preview-section { margin-top: 16px; }
+    .preview-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; cursor: pointer; user-select: none; }
+    .preview-header h3 { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+    .toggle-btn { font-size: 0.8rem; color: var(--accent); }
+    .preview-content { display: none; }
+    .preview-content.open { display: block; }
+    textarea.csv-preview {
+      width: 100%; height: 140px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text); font-family: var(--mono); font-size: 0.78rem;
+      padding: 12px; resize: vertical; line-height: 1.6;
+    }
+
+    hr { border: none; border-top: 1px solid var(--border); margin: 48px 0 36px; }
+    h2 { font-size: 1.05rem; font-weight: 600; margin-bottom: 16px; }
+    .prose p { color: var(--muted); font-size: 0.9rem; margin-bottom: 12px; }
+    .prose ul { color: var(--muted); font-size: 0.9rem; padding-left: 20px; margin-bottom: 12px; }
+    .prose li { margin-bottom: 6px; }
+    code { font-family: var(--mono); background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 0.85em; }
+    footer { border-top: 1px solid var(--border); padding: 24px; text-align: center; color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="logo">Game<span>Prod</span>Tools</span>
+  <a href="/" style="font-size:0.85rem;color:var(--muted);">← All tools</a>
+</header>
+
+<div class="container">
+  <h1>Jira CSV Import Builder</h1>
+  <p class="subtitle">Build a correctly formatted Jira bulk-import CSV without wrestling with column names. Select your fields, fill in your issues, download the file.</p>
+
+  <div class="layout">
+    <!-- Field selector -->
+    <div class="field-panel">
+      <div class="field-panel-title">Columns</div>
+      <div class="field-list" id="field-list"></div>
+    </div>
+
+    <!-- Issue editor -->
+    <div class="main-area">
+      <div class="toolbar">
+        <button class="btn" onclick="addRow()">+ Add issue</button>
+        <button class="btn secondary" onclick="downloadCSV()">⬇ Download CSV</button>
+        <button class="btn secondary" onclick="copyCSV()">Copy CSV</button>
+        <button class="btn danger" onclick="clearAll()" style="margin-left:auto;">Clear all</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="issue-table">
+          <thead id="t-head"></thead>
+          <tbody id="t-body"></tbody>
+        </table>
+      </div>
+
+      <div class="preview-section">
+        <div class="preview-header" onclick="togglePreview()">
+          <h3>CSV preview</h3>
+          <span class="toggle-btn" id="preview-toggle">Show</span>
+        </div>
+        <div class="preview-content" id="preview-content">
+          <textarea class="csv-preview" id="csv-preview" readonly></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+  <h2>How to import into Jira</h2>
+  <div class="prose">
+    <ul>
+      <li>Download the CSV, then go to your Jira project → <strong>Project settings → Import issues → CSV</strong>.</li>
+      <li>On the field mapping screen, Jira will auto-match column names if they match the Jira field names exactly — which this tool uses by default.</li>
+      <li><strong>Summary</strong> is the only required field. All others are optional but will be left blank if not mapped.</li>
+      <li>For <strong>Epic Link</strong>, enter the Epic issue key (e.g. <code>PROJ-42</code>). The Epic must already exist in Jira.</li>
+      <li>For <strong>Labels</strong> and <strong>Components</strong>, separate multiple values with a space or comma depending on your Jira version.</li>
+      <li>For <strong>Story Points</strong>, Jira's field name may vary — common names are <code>Story Points</code>, <code>Story point estimate</code>, or your custom field name. Adjust in Jira's mapping step if needed.</li>
+    </ul>
+  </div>
+</div>
+
+<footer>GameProdTools — free tools for game producers and project managers. No login, no tracking, no nonsense.</footer>
+
+<script>
+  const FIELDS = [
+    { key:'summary',     label:'Summary',          jira:'Summary',            required: true,  type:'text',   width:'200px', placeholder:'Issue title' },
+    { key:'issuetype',   label:'Issue Type',        jira:'Issue Type',         required: false, type:'select', width:'110px', options:['Story','Bug','Task','Epic','Sub-task','Improvement'] },
+    { key:'priority',    label:'Priority',          jira:'Priority',           required: false, type:'select', width:'100px', options:['Highest','High','Medium','Low','Lowest'] },
+    { key:'description', label:'Description',       jira:'Description',        required: false, type:'text',   width:'240px', placeholder:'Details…' },
+    { key:'assignee',    label:'Assignee',          jira:'Assignee',           required: false, type:'text',   width:'120px', placeholder:'username' },
+    { key:'reporter',    label:'Reporter',          jira:'Reporter',           required: false, type:'text',   width:'120px', placeholder:'username' },
+    { key:'labels',      label:'Labels',            jira:'Labels',             required: false, type:'text',   width:'140px', placeholder:'label1 label2' },
+    { key:'components',  label:'Components',        jira:'Components',         required: false, type:'text',   width:'140px', placeholder:'Component name' },
+    { key:'fixversion',  label:'Fix Version',       jira:'Fix Version/s',      required: false, type:'text',   width:'120px', placeholder:'1.2.0' },
+    { key:'epic',        label:'Epic Link',         jira:'Epic Link',          required: false, type:'text',   width:'100px', placeholder:'PROJ-1' },
+    { key:'sprint',      label:'Sprint',            jira:'Sprint',             required: false, type:'text',   width:'120px', placeholder:'Sprint 12' },
+    { key:'points',      label:'Story Points',      jira:'Story Points',       required: false, type:'number', width:'80px',  placeholder:'5' },
+    { key:'parent',      label:'Parent',            jira:'Parent',             required: false, type:'text',   width:'100px', placeholder:'PROJ-2' },
+  ];
+
+  let active = new Set(['summary','issuetype','priority','description','assignee','labels','points']);
+  let rows = [newRow(), newRow(), newRow()];
+
+  function newRow() {
+    return Object.fromEntries(FIELDS.map(f => [f.key, f.key === 'issuetype' ? 'Story' : f.key === 'priority' ? 'Medium' : '']));
+  }
+
+  function renderFieldList() {
+    document.getElementById('field-list').innerHTML = FIELDS.map(f => `
+      <div class="field-item ${f.required ? 'required' : ''}">
+        <input type="checkbox" id="fc-${f.key}" ${active.has(f.key) || f.required ? 'checked' : ''} ${f.required ? 'disabled' : ''} onchange="toggleField('${f.key}',this.checked)">
+        <label for="fc-${f.key}">${f.label}</label>
+        ${f.required ? '<span class="req-badge">req</span>' : ''}
+      </div>`).join('');
+  }
+
+  function toggleField(key, on) {
+    if (on) active.add(key);
+    else active.delete(key);
+    renderTable();
+    updatePreview();
+    saveSettings();
+  }
+
+  function activeFields() {
+    return FIELDS.filter(f => active.has(f.key) || f.required);
+  }
+
+  function renderTable() {
+    const fields = activeFields();
+
+    // thead
+    document.getElementById('t-head').innerHTML = `<tr>
+      <th style="width:32px"><div class="th-inner">#</div></th>
+      ${fields.map(f => `<th style="width:${f.width}"><div class="th-inner">${f.label}</div></th>`).join('')}
+      <th style="width:36px"></th>
+    </tr>`;
+
+    // tbody
+    document.getElementById('t-body').innerHTML = rows.map((row, i) => `
+      <tr>
+        <td class="row-num">${i + 1}</td>
+        ${fields.map(f => `<td>${renderCell(f, i, row[f.key])}</td>`).join('')}
+        <td><button class="del-btn" onclick="delRow(${i})" title="Remove">✕</button></td>
+      </tr>`).join('');
+  }
+
+  function renderCell(f, rowIdx, val) {
+    if (f.type === 'select') {
+      const opts = f.options.map(o => `<option ${o === val ? 'selected' : ''}>${o}</option>`).join('');
+      return `<select class="cell-in" onchange="updateCell(${rowIdx},'${f.key}',this.value)">${opts}</select>`;
+    }
+    return `<input class="cell-in" type="${f.type === 'number' ? 'number' : 'text'}" value="${esc(val)}" placeholder="${f.placeholder || ''}" oninput="updateCell(${rowIdx},'${f.key}',this.value)" inputmode="${f.type === 'number' ? 'numeric' : 'text'}">`;
+  }
+
+  function updateCell(i, key, val) {
+    rows[i][key] = val;
+    updatePreview();
+    saveSettings();
+  }
+
+  function addRow() {
+    rows.push(newRow());
+    renderTable();
+    updatePreview();
+    saveSettings();
+    setTimeout(() => {
+      const inputs = document.querySelectorAll('#t-body tr:last-child .cell-in');
+      if (inputs[0]) inputs[0].focus();
+    }, 20);
+  }
+
+  function delRow(i) {
+    if (rows.length <= 1) { rows[0] = newRow(); }
+    else rows.splice(i, 1);
+    renderTable();
+    updatePreview();
+    saveSettings();
+  }
+
+  function clearAll() {
+    if (!confirm('Clear all rows?')) return;
+    rows = [newRow()];
+    renderTable();
+    updatePreview();
+    saveSettings();
+  }
+
+  function toCSV() {
+    const fields = activeFields();
+    const header = fields.map(f => csvCell(f.jira)).join(',');
+    const body   = rows.map(row => fields.map(f => csvCell(row[f.key] || '')).join(',')).join('\n');
+    return header + '\n' + body;
+  }
+
+  function csvCell(val) {
+    const s = String(val ?? '');
+    if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    return s;
+  }
+
+  function downloadCSV() {
+    const csv  = toCSV();
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = 'jira-import.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function copyCSV() {
+    navigator.clipboard.writeText(toCSV()).then(() => {
+      const btn = document.querySelector('.toolbar .btn.secondary');
+      // find the copy button specifically
+      const btns = document.querySelectorAll('.toolbar .btn');
+      let copyBtn;
+      btns.forEach(b => { if (b.textContent.includes('Copy')) copyBtn = b; });
+      if (!copyBtn) return;
+      const orig = copyBtn.textContent;
+      copyBtn.textContent = 'Copied!';
+      copyBtn.classList.add('success');
+      setTimeout(() => { copyBtn.textContent = orig; copyBtn.classList.remove('success'); }, 1500);
+    });
+  }
+
+  function updatePreview() {
+    const el = document.getElementById('csv-preview');
+    if (el) el.value = toCSV();
+    document.querySelector('.row-count')?.remove();
+  }
+
+  function togglePreview() {
+    const content = document.getElementById('preview-content');
+    const label   = document.getElementById('preview-toggle');
+    const open    = content.classList.toggle('open');
+    label.textContent = open ? 'Hide' : 'Show';
+    if (open) updatePreview();
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  }
+
+  // localStorage
+  const LS_KEY = 'gpt-jira-csv';
+  function saveSettings() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({ active: [...active], rows }));
+    } catch(_) {}
+  }
+
+  function loadSettings() {
+    try {
+      const s = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+      if (s.active) active = new Set(s.active);
+      if (s.rows && s.rows.length) rows = s.rows;
+    } catch(_) {}
+  }
+
+  loadSettings();
+  renderFieldList();
+  renderTable();
+  updatePreview();
+</script>
+</body>
+</html>

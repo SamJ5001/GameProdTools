@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GameProdTools — Free Tools for Game Producers</title>
-  <meta name="description" content="A growing suite of free, no-login web tools for game producers and project managers. Jira time converters, allocation calculators, sprint planners, and more. Paste in, copy out.">
+  <meta name="description" content="A growing suite of free, no-login web tools for game producers and project managers. Jira time converters, allocation calculators, sprint planners, localisation estimators, and more. Paste in, copy out.">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -39,9 +39,6 @@
     .card-tags { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
     .tag { font-size: 0.7rem; color: var(--accent); background: rgba(79,110,247,0.1); border-radius: 20px; padding: 2px 9px; }
 
-    .card.coming-soon { opacity: 0.5; cursor: default; pointer-events: none; }
-    .card.coming-soon .card-icon::after { content: ' '; }
-
     footer { border-top: 1px solid var(--border); padding: 24px; text-align: center; color: var(--muted); font-size: 0.8rem; }
   </style>
 </head>
@@ -72,52 +69,47 @@
       <div class="card-tags"><span class="tag">Capacity</span><span class="tag">Planning</span><span class="tag">Sprint</span></div>
     </a>
 
-  </div>
-
-  <div class="section-label">Coming soon</div>
-  <div class="grid">
-
-    <div class="card coming-soon">
+    <a class="card" href="/working-days/">
       <div class="card-icon">📅</div>
       <h2>Working Days Calculator</h2>
-      <p>Count business days between dates or add working days to a date. UK bank holidays included, custom studio shutdowns supported.</p>
+      <p>Count business days between dates or add working days to a date. UK and US holidays built in, custom studio shutdowns supported.</p>
       <div class="card-tags"><span class="tag">Dates</span><span class="tag">Milestones</span></div>
-    </div>
+    </a>
 
-    <div class="card coming-soon">
+    <a class="card" href="/localisation-cost/">
       <div class="card-icon">🌍</div>
       <h2>Localisation Cost Estimator</h2>
-      <p>Enter word count and target languages, get a cost range at current market rates per language pair.</p>
+      <p>Enter word count and target languages to get a cost range at current market rates. All rates are editable and saved per browser.</p>
       <div class="card-tags"><span class="tag">Localisation</span><span class="tag">Budget</span></div>
-    </div>
+    </a>
 
-    <div class="card coming-soon">
+    <a class="card" href="/bug-burn-rate/">
       <div class="card-icon">🐛</div>
       <h2>Bug Burn Rate Calculator</h2>
-      <p>Given open bug count, daily close rate, and target ship date — will you make it? Instant go/no-go readiness signal.</p>
+      <p>Given open bug count, daily close rate, and target ship date — will you make it? Instant go/no-go readiness signal with projection chart.</p>
       <div class="card-tags"><span class="tag">QA</span><span class="tag">Release</span></div>
-    </div>
+    </a>
 
-    <div class="card coming-soon">
+    <a class="card" href="/jira-csv-builder/">
       <div class="card-icon">📥</div>
       <h2>Jira CSV Import Builder</h2>
-      <p>Build a correctly formatted Jira bulk-import CSV without wrestling with column names. Paste your data, download the file.</p>
+      <p>Build a correctly formatted Jira bulk-import CSV without wrestling with column names. Pick fields, fill rows, download the file.</p>
       <div class="card-tags"><span class="tag">Jira</span><span class="tag">Import</span></div>
-    </div>
+    </a>
 
-    <div class="card coming-soon">
+    <a class="card" href="/story-points/">
       <div class="card-icon">🔢</div>
       <h2>Story Points ↔ Hours</h2>
-      <p>Convert between story points and hours using your team's actual velocity. Bulk conversion supported.</p>
+      <p>Convert between story points and hours using your team's actual velocity. Bulk conversion supported. Rounds to Fibonacci, linear, or t-shirt scale.</p>
       <div class="card-tags"><span class="tag">Jira</span><span class="tag">Estimation</span></div>
-    </div>
+    </a>
 
-    <div class="card coming-soon">
+    <a class="card" href="/string-expansion/">
       <div class="card-icon">📐</div>
       <h2>Localisation String Expansion</h2>
-      <p>See how much your UI text will grow in each target language. Plan UI budgets before strings are translated.</p>
+      <p>See how much your UI text will grow in each target language. Plan UI budgets before strings are translated. Editable expansion rates per language.</p>
       <div class="card-tags"><span class="tag">Localisation</span><span class="tag">UI</span></div>
-    </div>
+    </a>
 
   </div>
 </div>

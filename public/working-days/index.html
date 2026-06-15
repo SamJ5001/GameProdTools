@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Working Days Calculator — GameProdTools</title>
+  <meta name="description" content="Count business days between dates or add working days to a date. UK bank holidays and US federal holidays included, custom studio shutdowns supported.">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a; --border: #2e3350;
+      --accent: #4f6ef7; --accent-hover: #6b85ff; --text: #e2e4f0; --muted: #7b82a8;
+      --success: #3ecf8e; --warn: #f5a623; --error: #f66;
+      --radius: 8px; --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); }
+    header { border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; gap: 16px; }
+    .logo { font-weight: 700; font-size: 0.95rem; color: var(--muted); letter-spacing: 0.04em; }
+    .logo span { color: var(--text); }
+    .container { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
+    h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 8px; }
+    .subtitle { color: var(--muted); margin-bottom: 36px; font-size: 0.95rem; }
+
+    .settings {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 28px;
+    }
+    .settings-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .settings label { font-size: 0.85rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .day-check { display: flex; gap: 6px; }
+    .day-cb { display: none; }
+    .day-label {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border-radius: 50%; font-size: 0.75rem; font-weight: 600;
+      border: 1px solid var(--border); color: var(--muted); cursor: pointer; transition: all 0.15s;
+      user-select: none;
+    }
+    .day-cb:checked + .day-label { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .preset-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .preset-btn {
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 5px;
+      color: var(--muted); font-size: 0.78rem; padding: 4px 10px; cursor: pointer; transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .preset-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(79,110,247,0.08); }
+
+    .tabs { display: flex; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 4px; margin-bottom: 24px; width: fit-content; }
+    .tab { padding: 8px 20px; border-radius: 5px; font-size: 0.875rem; font-weight: 500; cursor: pointer; border: none; background: transparent; color: var(--muted); transition: all 0.15s; }
+    .tab:hover { color: var(--text); }
+    .tab.active { background: var(--accent); color: #fff; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .calc-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: start; margin-bottom: 20px; }
+    .field-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; font-weight: 600; }
+    .date-input {
+      width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      color: var(--text); padding: 14px; font-size: 1.05rem; font-family: var(--font);
+      transition: border-color 0.15s;
+    }
+    .date-input:focus { outline: none; border-color: var(--accent); }
+    .num-input {
+      width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      color: var(--text); padding: 14px; font-size: 1.05rem; font-family: var(--mono); text-align: center;
+      transition: border-color 0.15s;
+    }
+    .num-input:focus { outline: none; border-color: var(--accent); }
+
+    .arrow-col { display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 32px; }
+    .arrow-icon { color: var(--muted); font-size: 1.4rem; }
+
+    .result-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 24px; text-align: center; margin-bottom: 8px;
+    }
+    .result-number { font-size: 3rem; font-weight: 700; font-family: var(--mono); line-height: 1; color: var(--accent); }
+    .result-label { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
+    .result-detail { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+    .result-empty { font-size: 0.9rem; color: var(--muted); }
+
+    .holidays-section { margin-top: 32px; }
+    .holidays-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; cursor: pointer; user-select: none; }
+    .holidays-header h3 { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+    .toggle-btn { font-size: 0.8rem; color: var(--accent); }
+    .holidays-content { display: none; }
+    .holidays-content.open { display: block; }
+
+    textarea.custom-dates {
+      width: 100%; height: 120px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text); font-family: var(--mono); font-size: 0.85rem;
+      padding: 12px; resize: vertical; line-height: 1.7;
+    }
+    textarea.custom-dates:focus { outline: none; border-color: var(--accent); }
+    textarea.custom-dates::placeholder { color: var(--muted); }
+    .hint { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
+
+    .holiday-count {
+      font-size: 0.78rem; color: var(--muted); background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 5px; padding: 3px 10px; display: inline-block; margin-top: 8px;
+    }
+
+    hr { border: none; border-top: 1px solid var(--border); margin: 48px 0 36px; }
+    h2 { font-size: 1.05rem; font-weight: 600; margin-bottom: 16px; }
+    .prose p { color: var(--muted); font-size: 0.9rem; margin-bottom: 12px; }
+    code { font-family: var(--mono); background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 0.85em; }
+    footer { border-top: 1px solid var(--border); padding: 24px; text-align: center; color: var(--muted); font-size: 0.8rem; }
+
+    @media (max-width: 600px) {
+      .calc-grid { grid-template-columns: 1fr; }
+      .arrow-col { padding-top: 0; flex-direction: row; }
+      .arrow-icon { transform: rotate(90deg); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="logo">Game<span>Prod</span>Tools</span>
+  <a href="/" style="font-size:0.85rem;color:var(--muted);">← All tools</a>
+</header>
+
+<div class="container">
+  <h1>Working Days Calculator</h1>
+  <p class="subtitle">Count business days between dates or find a date N working days away. UK and US holidays built in, plus custom studio shutdowns.</p>
+
+  <div class="settings">
+    <div>
+      <div style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-bottom:8px;">Working days</div>
+      <div class="day-check">
+        <input class="day-cb" type="checkbox" id="d1" checked><label class="day-label" for="d1">M</label>
+        <input class="day-cb" type="checkbox" id="d2" checked><label class="day-label" for="d2">T</label>
+        <input class="day-cb" type="checkbox" id="d3" checked><label class="day-label" for="d3">W</label>
+        <input class="day-cb" type="checkbox" id="d4" checked><label class="day-label" for="d4">T</label>
+        <input class="day-cb" type="checkbox" id="d5" checked><label class="day-label" for="d5">F</label>
+        <input class="day-cb" type="checkbox" id="d6"><label class="day-label" for="d6">S</label>
+        <input class="day-cb" type="checkbox" id="d0"><label class="day-label" for="d0">S</label>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-bottom:8px;">Holiday presets</div>
+      <div class="preset-btns">
+        <button class="preset-btn" id="preset-none" onclick="setPreset('none')">None</button>
+        <button class="preset-btn active" id="preset-uk" onclick="setPreset('uk')">🇬🇧 UK (Eng & Wales)</button>
+        <button class="preset-btn" id="preset-us" onclick="setPreset('us')">🇺🇸 US Federal</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('between',this)">Days between dates</button>
+    <button class="tab" onclick="switchTab('adddays',this)">Add working days</button>
+  </div>
+
+  <!-- Between dates -->
+  <div class="panel active" id="panel-between">
+    <div class="calc-grid">
+      <div>
+        <div class="field-label">Start date</div>
+        <input type="date" class="date-input" id="start-date" oninput="calcBetween()">
+      </div>
+      <div class="arrow-col">
+        <span class="arrow-icon">→</span>
+      </div>
+      <div>
+        <div class="field-label">End date</div>
+        <input type="date" class="date-input" id="end-date" oninput="calcBetween()">
+      </div>
+    </div>
+    <div class="result-card" id="result-between">
+      <div class="result-empty">Pick a start and end date above</div>
+    </div>
+  </div>
+
+  <!-- Add days -->
+  <div class="panel" id="panel-adddays">
+    <div class="calc-grid">
+      <div>
+        <div class="field-label">Start date</div>
+        <input type="date" class="date-input" id="add-start" oninput="calcAddDays()">
+      </div>
+      <div class="arrow-col">
+        <span class="arrow-icon">+</span>
+      </div>
+      <div>
+        <div class="field-label">Working days to add</div>
+        <input type="number" class="num-input" id="add-days" placeholder="10" inputmode="numeric" oninput="calcAddDays()">
+      </div>
+    </div>
+    <div class="result-card" id="result-adddays">
+      <div class="result-empty">Pick a start date and number of days above</div>
+    </div>
+  </div>
+
+  <!-- Custom holidays -->
+  <div class="holidays-section">
+    <div class="holidays-header" onclick="toggleHolidays()">
+      <h3>Custom excluded dates <span style="color:var(--muted);font-size:0.85em;font-weight:400;">(studio shutdowns, extra holidays)</span></h3>
+      <span class="toggle-btn" id="holidays-toggle-label">Show</span>
+    </div>
+    <div class="holidays-content" id="holidays-content">
+      <textarea class="custom-dates" id="custom-dates" placeholder="2025-12-24&#10;2025-12-27&#10;2026-01-02" oninput="onCustomDatesChange()"></textarea>
+      <div class="hint">One date per line in YYYY-MM-DD format. These are excluded in addition to any preset above.</div>
+      <div class="holiday-count" id="holiday-count">0 custom dates</div>
+    </div>
+  </div>
+
+  <hr>
+  <h2>How it works</h2>
+  <div class="prose">
+    <p><strong>Days between dates</strong> counts all working days from the start date up to (but not including) the end date — the standard inclusive/exclusive convention used by project tools. <strong>Add working days</strong> finds the calendar date that is exactly N working days from your start, skipping weekends and holidays.</p>
+    <p>Toggle the day circles to match your team's working week. For 4-day weeks uncheck Friday; for studios that work Saturdays, add it in. Preset holiday sets cover <strong>England & Wales</strong> bank holidays and <strong>US federal</strong> holidays for 2024–2028. Add your studio's custom shutdown dates in the box below — summer breaks, end-of-year closures, crunch free days, anything not covered by the presets.</p>
+  </div>
+</div>
+
+<footer>GameProdTools — free tools for game producers and project managers. No login, no tracking, no nonsense.</footer>
+
+<script>
+  // ── Holiday data ─────────────────────────────────────────────────
+  const HOLIDAYS = {
+    uk: new Set([
+      // England & Wales bank holidays 2024–2028
+      '2024-01-01','2024-03-29','2024-04-01','2024-05-06','2024-05-27','2024-08-26','2024-12-25','2024-12-26',
+      '2025-01-01','2025-04-18','2025-04-21','2025-05-05','2025-05-26','2025-08-25','2025-12-25','2025-12-26',
+      '2026-01-01','2026-04-03','2026-04-06','2026-05-04','2026-05-25','2026-08-31','2026-12-25','2026-12-28',
+      '2027-01-01','2027-03-26','2027-03-29','2027-05-03','2027-05-31','2027-08-30','2027-12-27','2027-12-28',
+      '2028-01-03','2028-04-14','2028-04-17','2028-05-01','2028-05-29','2028-08-28','2028-12-25','2028-12-26',
+    ]),
+    us: new Set([
+      // US Federal holidays 2024–2028
+      '2024-01-01','2024-01-15','2024-02-19','2024-05-27','2024-06-19','2024-07-04','2024-09-02','2024-10-14','2024-11-11','2024-11-28','2024-12-25',
+      '2025-01-01','2025-01-20','2025-02-17','2025-05-26','2025-06-19','2025-07-04','2025-09-01','2025-10-13','2025-11-11','2025-11-27','2025-12-25',
+      '2026-01-01','2026-01-19','2026-02-16','2026-05-25','2026-06-19','2026-07-03','2026-09-07','2026-10-12','2026-11-11','2026-11-26','2026-12-25',
+      '2027-01-01','2027-01-18','2027-02-15','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-10-11','2027-11-11','2027-11-25','2027-12-24',
+      '2028-01-01','2028-01-17','2028-02-21','2028-05-29','2028-06-19','2028-07-04','2028-09-04','2028-10-09','2028-11-10','2028-11-23','2028-12-25',
+    ]),
+    none: new Set(),
+  };
+
+  let activePreset = 'uk';
+  let customHolidaySet = new Set();
+
+  function getWorkingDays() {
+    const days = [0,1,2,3,4,5,6];
+    return days.filter(d => {
+      const id = `d${d}`;
+      return document.getElementById(id)?.checked;
+    });
+  }
+
+  function isWorking(date) {
+    const dow = date.getDay();
+    const workingDays = getWorkingDays();
+    if (!workingDays.includes(dow)) return false;
+    const iso = toISO(date);
+    if (HOLIDAYS[activePreset]?.has(iso)) return false;
+    if (customHolidaySet.has(iso)) return false;
+    return true;
+  }
+
+  function toISO(date) {
+    return date.toISOString().slice(0, 10);
+  }
+
+  function countWorkingDays(start, end) {
+    let count = 0;
+    const cur = new Date(start);
+    while (cur < end) {
+      if (isWorking(cur)) count++;
+      cur.setDate(cur.getDate() + 1);
+    }
+    return count;
+  }
+
+  function addWorkingDays(start, days) {
+    const dir = days >= 0 ? 1 : -1;
+    let remaining = Math.abs(days);
+    const cur = new Date(start);
+    if (days === 0) return new Date(start);
+    while (remaining > 0) {
+      cur.setDate(cur.getDate() + dir);
+      if (isWorking(cur)) remaining--;
+    }
+    return cur;
+  }
+
+  function calcBetween() {
+    const s = document.getElementById('start-date').value;
+    const e = document.getElementById('end-date').value;
+    const el = document.getElementById('result-between');
+    if (!s || !e) { el.innerHTML = '<div class="result-empty">Pick a start and end date above</div>'; return; }
+    const start = new Date(s + 'T00:00:00');
+    const end   = new Date(e + 'T00:00:00');
+    if (end < start) { el.innerHTML = '<div class="result-empty" style="color:var(--warn)">End date is before start date</div>'; return; }
+    const wd = countWorkingDays(start, end);
+    const calDays = Math.round((end - start) / 86400000);
+    el.innerHTML = `
+      <div class="result-number">${wd}</div>
+      <div class="result-label">working days</div>
+      <div class="result-detail">${calDays} calendar days · ${calDays - wd} non-working days excluded</div>`;
+    saveSettings();
+  }
+
+  function calcAddDays() {
+    const s = document.getElementById('add-start').value;
+    const n = parseInt(document.getElementById('add-days').value);
+    const el = document.getElementById('result-adddays');
+    if (!s || isNaN(n)) { el.innerHTML = '<div class="result-empty">Pick a start date and number of days above</div>'; return; }
+    const start = new Date(s + 'T00:00:00');
+    const result = addWorkingDays(start, n);
+    const label = result.toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+    el.innerHTML = `
+      <div class="result-number">${result.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</div>
+      <div class="result-label">${label}</div>
+      <div class="result-detail">${Math.abs(n)} working days ${n >= 0 ? 'after' : 'before'} ${start.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div>`;
+    saveSettings();
+  }
+
+  function setPreset(preset) {
+    activePreset = preset;
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`preset-${preset}`).classList.add('active');
+    calcBetween(); calcAddDays();
+    saveSettings();
+  }
+
+  function onCustomDatesChange() {
+    const raw = document.getElementById('custom-dates').value;
+    customHolidaySet = new Set(raw.split('\n').map(s => s.trim()).filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s)));
+    document.getElementById('holiday-count').textContent = `${customHolidaySet.size} custom date${customHolidaySet.size !== 1 ? 's' : ''}`;
+    calcBetween(); calcAddDays();
+    saveSettings();
+  }
+
+  function toggleHolidays() {
+    const content = document.getElementById('holidays-content');
+    const label   = document.getElementById('holidays-toggle-label');
+    const open    = content.classList.toggle('open');
+    label.textContent = open ? 'Hide' : 'Show';
+  }
+
+  function switchTab(panel, btn) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`panel-${panel}`).classList.add('active');
+  }
+
+  // localStorage
+  const LS_KEY = 'gpt-working-days';
+  function saveSettings() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        workingDays: [0,1,2,3,4,5,6].filter(d => document.getElementById(`d${d}`)?.checked),
+        preset: activePreset,
+        customDates: document.getElementById('custom-dates').value,
+        startDate: document.getElementById('start-date').value,
+        endDate:   document.getElementById('end-date').value,
+      }));
+    } catch(_) {}
+  }
+
+  function loadSettings() {
+    try {
+      const s = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+      if (s.workingDays) {
+        [0,1,2,3,4,5,6].forEach(d => {
+          const el = document.getElementById(`d${d}`);
+          if (el) el.checked = s.workingDays.includes(d);
+        });
+      }
+      if (s.preset) { activePreset = s.preset; setPreset(s.preset); }
+      if (s.customDates) {
+        document.getElementById('custom-dates').value = s.customDates;
+        onCustomDatesChange();
+      }
+      if (s.startDate) document.getElementById('start-date').value = s.startDate;
+      if (s.endDate)   document.getElementById('end-date').value   = s.endDate;
+    } catch(_) {}
+  }
+
+  [0,1,2,3,4,5,6].forEach(d => {
+    document.getElementById(`d${d}`)?.addEventListener('change', () => { calcBetween(); calcAddDays(); saveSettings(); });
+  });
+
+  loadSettings();
+  calcBetween();
+</script>
+</body>
+</html>

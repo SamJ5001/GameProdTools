@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Localisation Cost Estimator — GameProdTools</title>
+  <meta name="description" content="Enter word count and target languages to get a cost range at current market rates per language pair. Free tool for game producers.">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a; --border: #2e3350;
+      --accent: #4f6ef7; --accent-hover: #6b85ff; --text: #e2e4f0; --muted: #7b82a8;
+      --success: #3ecf8e; --warn: #f5a623; --error: #f66;
+      --radius: 8px; --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); }
+    header { border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; gap: 16px; }
+    .logo { font-weight: 700; font-size: 0.95rem; color: var(--muted); letter-spacing: 0.04em; }
+    .logo span { color: var(--text); }
+    .container { max-width: 980px; margin: 0 auto; padding: 48px 24px 80px; }
+    h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 8px; }
+    .subtitle { color: var(--muted); margin-bottom: 36px; font-size: 0.95rem; }
+
+    .top-row { display: grid; grid-template-columns: auto 1fr; gap: 14px; margin-bottom: 20px; align-items: stretch; }
+    @media (max-width: 700px) { .top-row { grid-template-columns: 1fr; } }
+
+    .input-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px;
+    }
+    .card-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; margin-bottom: 10px; }
+
+    .wc-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .wc-input {
+      width: 130px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius);
+      color: var(--text); padding: 10px 12px; font-size: 1.1rem; font-family: var(--mono); text-align: center;
+    }
+    .wc-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .or-div { color: var(--muted); font-size: 0.8rem; }
+    textarea.paste-text {
+      flex: 1; min-width: 160px; height: 56px; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text); font-family: var(--font); font-size: 0.875rem;
+      padding: 8px 12px; resize: none; line-height: 1.5;
+    }
+    textarea.paste-text:focus { outline: none; border-color: var(--accent); }
+    textarea.paste-text::placeholder { color: var(--muted); }
+    .wc-badge { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
+    .wc-badge strong { color: var(--text); font-family: var(--mono); }
+
+    .settings-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    .settings-row label { font-size: 0.85rem; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+    select {
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 5px;
+      color: var(--text); padding: 5px 8px; font-size: 0.85rem; cursor: pointer;
+    }
+    select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+    .lang-toggles { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+    .toggle-all-btn { font-size: 0.75rem; color: var(--accent); background: none; border: none; cursor: pointer; padding: 0; }
+    .group-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; align-self: center; padding: 0 4px; }
+    .lang-chip {
+      display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid var(--border); border-radius: 20px;
+      font-size: 0.78rem; color: var(--muted); cursor: pointer; transition: all 0.15s; user-select: none;
+    }
+    .lang-chip.active { border-color: var(--accent); color: var(--accent); background: rgba(79,110,247,0.08); }
+
+    /* Results table */
+    .results-section { margin-bottom: 28px; }
+    .results-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
+    .results-header h2 { font-size: 1rem; font-weight: 600; }
+
+    .btn { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: 0.8rem; padding: 7px 14px; cursor: pointer; transition: all 0.15s; font-weight: 500; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.success { background: var(--success); color: #0f1117; border-color: var(--success); }
+
+    .table-wrap { border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; }
+    table.cost-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; min-width: 520px; }
+    .cost-table th { text-align: left; color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 10px 12px; border-bottom: 1px solid var(--border); font-weight: 600; white-space: nowrap; }
+    .cost-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .cost-table tr:last-child td { border-bottom: none; }
+    .cost-table tr:hover { background: rgba(79,110,247,0.03); }
+    .cost-table tfoot td { background: var(--surface2); font-weight: 600; border-top: 2px solid var(--border); }
+    .mono { font-family: var(--mono); }
+    .rate-in {
+      width: 58px; background: transparent; border: none; color: var(--muted);
+      font-family: var(--mono); font-size: 0.82rem; text-align: right; padding: 2px 4px; border-radius: 4px;
+    }
+    .rate-in:focus { outline: 1px solid var(--accent); background: rgba(79,110,247,0.08); color: var(--text); }
+    .rate-sep { color: var(--border); margin: 0 2px; }
+
+    .empty-row td { text-align: center; color: var(--muted); padding: 28px; }
+
+    hr { border: none; border-top: 1px solid var(--border); margin: 48px 0 36px; }
+    h2.section { font-size: 1.05rem; font-weight: 600; margin-bottom: 16px; }
+    .prose p { color: var(--muted); font-size: 0.9rem; margin-bottom: 12px; }
+    code { font-family: var(--mono); background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 0.85em; }
+    footer { border-top: 1px solid var(--border); padding: 24px; text-align: center; color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="logo">Game<span>Prod</span>Tools</span>
+  <a href="/" style="font-size:0.85rem;color:var(--muted);">← All tools</a>
+</header>
+
+<div class="container">
+  <h1>Localisation Cost Estimator</h1>
+  <p class="subtitle">Enter your word count and target languages to get a cost range based on current market rates. All rates are editable and saved in your browser.</p>
+
+  <div class="top-row">
+    <div class="input-card">
+      <div class="card-label">Word count</div>
+      <div class="wc-row">
+        <input type="number" class="wc-input" id="wc-input" placeholder="5000" min="0" inputmode="numeric" oninput="onWcChange()">
+        <span class="or-div">or paste text</span>
+        <textarea class="paste-text" id="paste-text" placeholder="Paste script to count words…" oninput="onPasteChange()"></textarea>
+      </div>
+      <div class="wc-badge" id="wc-badge">Enter a word count or paste text above</div>
+    </div>
+    <div class="input-card">
+      <div class="card-label" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>Settings</span>
+      </div>
+      <div class="settings-row">
+        <label>Currency
+          <select id="currency" onchange="renderResults()">
+            <option value="USD">USD ($)</option>
+            <option value="GBP">GBP (£)</option>
+            <option value="EUR">EUR (€)</option>
+          </select>
+        </label>
+        <label>Repetition discount
+          <select id="rep-discount" onchange="renderResults()">
+            <option value="1">None</option>
+            <option value="0.85">15% (light)</option>
+            <option value="0.70">30% (moderate)</option>
+            <option value="0.55">45% (heavy TM)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-card" style="margin-bottom:28px;">
+    <div class="card-label" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <span>Target languages</span>
+      <button class="toggle-all-btn" onclick="toggleAll()">Toggle all</button>
+    </div>
+    <div class="lang-toggles" id="lang-toggles"></div>
+  </div>
+
+  <div class="results-section">
+    <div class="results-header">
+      <h2>Cost estimate</h2>
+      <button class="btn" id="copy-btn" onclick="copyResults()">Copy as CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table class="cost-table">
+        <thead>
+          <tr>
+            <th>Language</th>
+            <th>Words</th>
+            <th>Rate low</th>
+            <th>Rate high</th>
+            <th>Cost low</th>
+            <th>Cost high</th>
+          </tr>
+        </thead>
+        <tbody id="cost-tbody"></tbody>
+        <tfoot id="cost-tfoot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <hr>
+  <h2 class="section">About the rates</h2>
+  <div class="prose">
+    <p>Rates reflect 2024–2025 market averages for professional translation of game UI and narrative content from English. They are ranges because rates vary by vendor type (freelancer vs. agency), specialisation, turnaround time, and volume.</p>
+    <p>The <strong>repetition discount</strong> reduces the effective word count to account for fuzzy matches and repeated strings in your Translation Memory. A heavy TM match rate (common in patch updates and DLC) can cut costs significantly. All rates are editable inline — click any rate cell to adjust it. Changes are saved to your browser.</p>
+    <p>This tool gives <em>translation only</em>. Add 15–30% on top for linguistic QA, desktop publishing, and in-game testing depending on your pipeline.</p>
+  </div>
+</div>
+
+<footer>GameProdTools — free tools for game producers and project managers. No login, no tracking, no nonsense.</footer>
+
+<script>
+  const CURRENCY_SYMBOLS = { USD: '$', GBP: '£', EUR: '€' };
+  const CURRENCY_RATES   = { USD: 1, GBP: 0.79, EUR: 0.92 };
+
+  const DEFAULT_LANGS = [
+    { code:'FR',  name:'French',             lo: 0.12, hi: 0.18, on: true  },
+    { code:'DE',  name:'German',             lo: 0.12, hi: 0.18, on: true  },
+    { code:'ES',  name:'Spanish',            lo: 0.10, hi: 0.16, on: true  },
+    { code:'IT',  name:'Italian',            lo: 0.12, hi: 0.17, on: true  },
+    { code:'PT',  name:'Portuguese (BR)',    lo: 0.10, hi: 0.15, on: true  },
+    { code:'NL',  name:'Dutch',              lo: 0.12, hi: 0.17, on: false },
+    { code:'PL',  name:'Polish',             lo: 0.09, hi: 0.14, on: true  },
+    { code:'RU',  name:'Russian',            lo: 0.08, hi: 0.13, on: true  },
+    { code:'TR',  name:'Turkish',            lo: 0.08, hi: 0.13, on: false },
+    { code:'JA',  name:'Japanese',           lo: 0.18, hi: 0.28, on: true  },
+    { code:'KO',  name:'Korean',             lo: 0.16, hi: 0.24, on: true  },
+    { code:'ZHS', name:'Chinese (Simp.)',    lo: 0.14, hi: 0.22, on: true  },
+    { code:'ZHT', name:'Chinese (Trad.)',    lo: 0.16, hi: 0.24, on: false },
+    { code:'AR',  name:'Arabic',             lo: 0.12, hi: 0.18, on: false },
+    { code:'TH',  name:'Thai',              lo: 0.11, hi: 0.17, on: false },
+    { code:'CS',  name:'Czech',              lo: 0.09, hi: 0.14, on: false },
+    { code:'HU',  name:'Hungarian',          lo: 0.10, hi: 0.15, on: false },
+    { code:'RO',  name:'Romanian',           lo: 0.09, hi: 0.13, on: false },
+  ];
+
+  let langs = structuredClone(DEFAULT_LANGS);
+  let wordCount = 0;
+
+  function onWcChange() {
+    const v = parseInt(document.getElementById('wc-input').value);
+    wordCount = (!isNaN(v) && v >= 0) ? v : 0;
+    document.getElementById('paste-text').value = '';
+    document.getElementById('wc-badge').innerHTML = `<strong>${wordCount.toLocaleString()}</strong> words`;
+    renderResults();
+    saveSettings();
+  }
+
+  function onPasteChange() {
+    const txt = document.getElementById('paste-text').value;
+    const words = txt.trim().split(/\s+/).filter(Boolean).length;
+    wordCount = words;
+    document.getElementById('wc-input').value = '';
+    document.getElementById('wc-badge').innerHTML = `<strong>${wordCount.toLocaleString()}</strong> words counted from pasted text`;
+    renderResults();
+    saveSettings();
+  }
+
+  function renderChips() {
+    document.getElementById('lang-toggles').innerHTML = langs.map((l, i) => `
+      <span class="lang-chip ${l.on ? 'active' : ''}" onclick="toggleLang(${i})">${l.code} — ${l.name}</span>`).join('');
+  }
+
+  function toggleLang(i) {
+    langs[i].on = !langs[i].on;
+    document.querySelectorAll('.lang-chip')[i].classList.toggle('active', langs[i].on);
+    renderResults();
+    saveSettings();
+  }
+
+  function toggleAll() {
+    const anyOn = langs.some(l => l.on);
+    langs.forEach(l => l.on = !anyOn);
+    renderChips();
+    renderResults();
+    saveSettings();
+  }
+
+  function renderResults() {
+    const curr      = document.getElementById('currency').value;
+    const sym       = CURRENCY_SYMBOLS[curr];
+    const fx        = CURRENCY_RATES[curr];
+    const discount  = parseFloat(document.getElementById('rep-discount').value) || 1;
+    const effective = Math.round(wordCount * discount);
+    const active    = langs.filter(l => l.on);
+    const tbody     = document.getElementById('cost-tbody');
+    const tfoot     = document.getElementById('cost-tfoot');
+
+    if (wordCount === 0 || active.length === 0) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">${wordCount === 0 ? 'Enter a word count above' : 'Select at least one language'}</td></tr>`;
+      tfoot.innerHTML = '';
+      return;
+    }
+
+    let totalLo = 0, totalHi = 0;
+
+    tbody.innerHTML = active.map((l, idx) => {
+      const lo = (effective * l.lo * fx).toFixed(0);
+      const hi = (effective * l.hi * fx).toFixed(0);
+      totalLo += parseFloat(lo);
+      totalHi += parseFloat(hi);
+      const langIdx = langs.findIndex(x => x.code === l.code);
+      return `<tr>
+        <td>${l.name} <span style="color:var(--muted);font-size:0.75rem;font-family:var(--mono)">${l.code}</span></td>
+        <td class="mono">${effective.toLocaleString()}</td>
+        <td><input class="rate-in" type="number" value="${l.lo}" step="0.01" data-idx="${langIdx}" data-field="lo" oninput="updateRate(this)"> <span style="color:var(--muted);font-size:0.75rem">${sym}/w</span></td>
+        <td><input class="rate-in" type="number" value="${l.hi}" step="0.01" data-idx="${langIdx}" data-field="hi" oninput="updateRate(this)"> <span style="color:var(--muted);font-size:0.75rem">${sym}/w</span></td>
+        <td class="mono">${sym}${parseInt(lo).toLocaleString()}</td>
+        <td class="mono">${sym}${parseInt(hi).toLocaleString()}</td>
+      </tr>`;
+    }).join('');
+
+    tfoot.innerHTML = `<tr>
+      <td colspan="4">Total (${active.length} language${active.length !== 1 ? 's' : ''}, ${effective.toLocaleString()} effective words)</td>
+      <td class="mono">${sym}${Math.round(totalLo).toLocaleString()}</td>
+      <td class="mono">${sym}${Math.round(totalHi).toLocaleString()}</td>
+    </tr>`;
+  }
+
+  function updateRate(input) {
+    const idx   = parseInt(input.dataset.idx);
+    const field = input.dataset.field;
+    const val   = parseFloat(input.value);
+    if (!isNaN(idx) && !isNaN(val)) {
+      langs[idx][field] = val;
+      renderResults();
+    }
+  }
+
+  function copyResults() {
+    const curr     = document.getElementById('currency').value;
+    const sym      = CURRENCY_SYMBOLS[curr];
+    const fx       = CURRENCY_RATES[curr];
+    const discount = parseFloat(document.getElementById('rep-discount').value) || 1;
+    const effective = Math.round(wordCount * discount);
+    const active   = langs.filter(l => l.on);
+    if (!active.length || !wordCount) return;
+
+    const header = 'Language,Code,Words,Rate low,Rate high,Cost low,Cost high';
+    const rows = active.map(l => {
+      const lo = Math.round(effective * l.lo * fx);
+      const hi = Math.round(effective * l.hi * fx);
+      return `${l.name},${l.code},${effective},${sym}${l.lo},${sym}${l.hi},${sym}${lo},${sym}${hi}`;
+    });
+    navigator.clipboard.writeText([header, ...rows].join('\n')).then(() => {
+      const btn = document.getElementById('copy-btn');
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      btn.classList.add('success');
+      setTimeout(() => { btn.textContent = orig; btn.classList.remove('success'); }, 1500);
+    });
+  }
+
+  // localStorage
+  const LS_KEY = 'gpt-loc-cost';
+  function saveSettings() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        langs: langs.map(l => ({ code: l.code, lo: l.lo, hi: l.hi, on: l.on })),
+        currency: document.getElementById('currency').value,
+        repDiscount: document.getElementById('rep-discount').value,
+      }));
+    } catch(_) {}
+  }
+
+  function loadSettings() {
+    try {
+      const s = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+      if (s.langs) {
+        s.langs.forEach(saved => {
+          const l = langs.find(x => x.code === saved.code);
+          if (l) { l.lo = saved.lo; l.hi = saved.hi; l.on = saved.on; }
+        });
+      }
+      if (s.currency)    document.getElementById('currency').value    = s.currency;
+      if (s.repDiscount) document.getElementById('rep-discount').value = s.repDiscount;
+    } catch(_) {}
+  }
+
+  document.getElementById('currency').addEventListener('change', saveSettings);
+  document.getElementById('rep-discount').addEventListener('change', saveSettings);
+
+  loadSettings();
+  renderChips();
+  renderResults();
+</script>
+</body>
+</html>

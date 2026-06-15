@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Localisation String Expansion — GameProdTools</title>
+  <meta name="description" content="See how much your UI text will grow in each target language. Plan UI budgets before strings are translated. Free tool for game producers.">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a; --border: #2e3350;
+      --accent: #4f6ef7; --accent-hover: #6b85ff; --text: #e2e4f0; --muted: #7b82a8;
+      --success: #3ecf8e; --warn: #f5a623; --error: #f66;
+      --radius: 8px; --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); }
+    header { border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; gap: 16px; }
+    .logo { font-weight: 700; font-size: 0.95rem; color: var(--muted); letter-spacing: 0.04em; }
+    .logo span { color: var(--text); }
+    .container { max-width: 920px; margin: 0 auto; padding: 48px 24px 80px; }
+    h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 8px; }
+    .subtitle { color: var(--muted); margin-bottom: 36px; font-size: 0.95rem; }
+
+    .input-section {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px 20px; margin-bottom: 20px;
+    }
+    .input-section-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; margin-bottom: 10px; }
+    .input-row { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+    textarea.src-text {
+      flex: 1; min-width: 200px; height: 80px; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text); font-family: var(--font); font-size: 0.9rem;
+      padding: 10px 12px; resize: vertical; line-height: 1.5;
+    }
+    textarea.src-text:focus { outline: none; border-color: var(--accent); }
+    textarea.src-text::placeholder { color: var(--muted); }
+    .or-divider { color: var(--muted); font-size: 0.8rem; align-self: center; padding: 0 4px; }
+    .char-input-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .char-input-wrap label { font-size: 0.8rem; color: var(--muted); }
+    .char-input {
+      width: 110px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius);
+      color: var(--text); padding: 10px 12px; font-size: 1rem; font-family: var(--mono); text-align: center;
+    }
+    .char-input:focus { outline: none; border-color: var(--accent); }
+    .char-count-badge { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
+    .char-count-badge strong { color: var(--text); font-family: var(--mono); }
+
+    .lang-toggles { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+    .toggle-all-btn { font-size: 0.75rem; color: var(--accent); background: none; border: none; cursor: pointer; padding: 0; }
+    .lang-chip {
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px;
+      border: 1px solid var(--border); border-radius: 20px; font-size: 0.78rem; color: var(--muted);
+      cursor: pointer; transition: all 0.15s; user-select: none;
+    }
+    .lang-chip.active { border-color: var(--accent); color: var(--accent); background: rgba(79,110,247,0.08); }
+
+    .results-section { margin-bottom: 28px; }
+    .results-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
+    .results-header h2 { font-size: 1rem; font-weight: 600; }
+    .copy-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: 0.8rem; padding: 6px 14px; cursor: pointer; transition: all 0.15s; }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .copy-btn.success { background: var(--success); color: #0f1117; border-color: var(--success); }
+
+    .results-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    .results-table th { text-align: left; color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 10px; border-bottom: 1px solid var(--border); font-weight: 600; }
+    .results-table td { padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .results-table tr:last-child td { border-bottom: none; }
+    .results-table tr:hover { background: rgba(79,110,247,0.03); }
+    .lang-name { font-weight: 500; }
+    .lang-code { color: var(--muted); font-size: 0.75rem; font-family: var(--mono); margin-left: 6px; }
+    .char-num { font-family: var(--mono); }
+    .pct { font-family: var(--mono); font-weight: 600; }
+    .pct.expand { color: var(--warn); }
+    .pct.contract { color: var(--success); }
+    .pct.neutral { color: var(--muted); }
+
+    .bar-cell { width: 180px; min-width: 120px; }
+    .bar-track { background: var(--surface2); border-radius: 4px; height: 8px; overflow: hidden; position: relative; }
+    .bar-fill { height: 100%; border-radius: 4px; transition: width 0.2s; }
+    .bar-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--border); }
+
+    .rate-input {
+      width: 60px; background: transparent; border: none; color: var(--muted);
+      font-family: var(--mono); font-size: 0.78rem; text-align: center; padding: 2px 4px; border-radius: 4px;
+    }
+    .rate-input:focus { outline: 1px solid var(--accent); background: rgba(79,110,247,0.08); color: var(--text); }
+
+    .note-rtl { font-size: 0.7rem; color: var(--muted); background: var(--surface2); border-radius: 3px; padding: 1px 5px; margin-left: 4px; }
+
+    hr { border: none; border-top: 1px solid var(--border); margin: 48px 0 36px; }
+    h2.section { font-size: 1.05rem; font-weight: 600; margin-bottom: 16px; }
+    .prose p { color: var(--muted); font-size: 0.9rem; margin-bottom: 12px; }
+    code { font-family: var(--mono); background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 0.85em; }
+    footer { border-top: 1px solid var(--border); padding: 24px; text-align: center; color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="logo">Game<span>Prod</span>Tools</span>
+  <a href="/" style="font-size:0.85rem;color:var(--muted);">← All tools</a>
+</header>
+
+<div class="container">
+  <h1>Localisation String Expansion</h1>
+  <p class="subtitle">Paste your UI text (or enter a character count) to see how much space each target language will need. Plan UI budgets before strings are translated.</p>
+
+  <div class="input-section">
+    <div class="input-section-label">Source text</div>
+    <div class="input-row">
+      <div style="flex:1;min-width:200px;">
+        <textarea class="src-text" id="src-text" placeholder="Paste your English UI text here…" oninput="onTextChange()"></textarea>
+        <div class="char-count-badge" id="char-count">0 characters</div>
+      </div>
+      <div class="or-divider">or</div>
+      <div class="char-input-wrap">
+        <label>Character count</label>
+        <input type="number" class="char-input" id="char-override" placeholder="200" min="0" inputmode="numeric" oninput="onOverrideChange()">
+      </div>
+    </div>
+  </div>
+
+  <div class="input-section" style="margin-bottom:28px;">
+    <div class="input-section-label" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
+      <span>Target languages</span>
+      <button class="toggle-all-btn" onclick="toggleAll()">Toggle all</button>
+    </div>
+    <div class="lang-toggles" id="lang-toggles"></div>
+  </div>
+
+  <div class="results-section">
+    <div class="results-header">
+      <h2>Expansion by language</h2>
+      <button class="copy-btn" id="copy-btn" onclick="copyResults()">Copy as table</button>
+    </div>
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th>Language</th>
+          <th>Source</th>
+          <th>Expanded</th>
+          <th>Change</th>
+          <th>Rate %</th>
+          <th class="bar-cell">Visual</th>
+        </tr>
+      </thead>
+      <tbody id="results-tbody"></tbody>
+    </table>
+  </div>
+
+  <hr>
+  <h2 class="section">About these rates</h2>
+  <div class="prose">
+    <p>Expansion rates are averages based on common EN→XX translation ratios for UI strings. Actual expansion varies by string length (short strings like button labels often expand more than long paragraphs), formality, and the translator's style.</p>
+    <p>Japanese, Chinese, and Korean typically <strong>contract</strong> in character count because those scripts pack more meaning per character — but each glyph takes more horizontal space in a fixed-width font, so your UI may still need more width budget than the character count suggests. The <code>RTL</code> badge marks right-to-left scripts that need layout mirroring.</p>
+    <p>All rates are fully editable inline — click a rate cell to change it. Your customised rates are saved in your browser.</p>
+  </div>
+</div>
+
+<footer>GameProdTools — free tools for game producers and project managers. No login, no tracking, no nonsense.</footer>
+
+<script>
+  const DEFAULT_LANGS = [
+    { code:'FR', name:'French',             rate: 30,  rtl: false, on: true  },
+    { code:'DE', name:'German',             rate: 35,  rtl: false, on: true  },
+    { code:'ES', name:'Spanish',            rate: 25,  rtl: false, on: true  },
+    { code:'IT', name:'Italian',            rate: 30,  rtl: false, on: true  },
+    { code:'PT', name:'Portuguese (BR)',    rate: 25,  rtl: false, on: true  },
+    { code:'NL', name:'Dutch',              rate: 25,  rtl: false, on: false },
+    { code:'PL', name:'Polish',             rate: 40,  rtl: false, on: true  },
+    { code:'RU', name:'Russian',            rate: 40,  rtl: false, on: true  },
+    { code:'TR', name:'Turkish',            rate: 20,  rtl: false, on: false },
+    { code:'JA', name:'Japanese',           rate: -45, rtl: false, on: true  },
+    { code:'KO', name:'Korean',             rate: -20, rtl: false, on: true  },
+    { code:'ZHS',name:'Chinese (Simp.)',    rate: -50, rtl: false, on: true  },
+    { code:'ZHT',name:'Chinese (Trad.)',    rate: -50, rtl: false, on: false },
+    { code:'AR', name:'Arabic',             rate: -10, rtl: true,  on: true  },
+    { code:'TH', name:'Thai',              rate: 20,  rtl: false, on: false },
+  ];
+
+  let langs = structuredClone(DEFAULT_LANGS);
+  let sourceChars = 0;
+
+  function onTextChange() {
+    const txt = document.getElementById('src-text').value;
+    sourceChars = txt.length;
+    document.getElementById('char-override').value = '';
+    document.getElementById('char-count').innerHTML = `<strong>${sourceChars.toLocaleString()}</strong> characters`;
+    renderResults();
+    saveSettings();
+  }
+
+  function onOverrideChange() {
+    const v = parseInt(document.getElementById('char-override').value);
+    if (!isNaN(v) && v >= 0) {
+      sourceChars = v;
+      document.getElementById('src-text').value = '';
+      document.getElementById('char-count').innerHTML = `<strong>${sourceChars.toLocaleString()}</strong> characters (manual)`;
+    }
+    renderResults();
+    saveSettings();
+  }
+
+  function toggleAll() {
+    const anyOn = langs.some(l => l.on);
+    langs.forEach(l => l.on = !anyOn);
+    renderChips();
+    renderResults();
+    saveSettings();
+  }
+
+  function renderChips() {
+    const container = document.getElementById('lang-toggles');
+    container.innerHTML = langs.map((l, i) => `
+      <span class="lang-chip ${l.on ? 'active' : ''}" onclick="toggleLang(${i})">
+        ${l.code}
+      </span>`).join('');
+  }
+
+  function toggleLang(i) {
+    langs[i].on = !langs[i].on;
+    document.querySelectorAll('.lang-chip')[i].classList.toggle('active', langs[i].on);
+    renderResults();
+    saveSettings();
+  }
+
+  function renderResults() {
+    const tbody = document.getElementById('results-tbody');
+    const active = langs.filter(l => l.on);
+
+    if (sourceChars === 0 || active.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Enter source text and select languages above</td></tr>`;
+      return;
+    }
+
+    const maxExpand = Math.max(...active.map(l => l.rate), 0);
+
+    tbody.innerHTML = active.map((l, idx) => {
+      const expanded = Math.round(sourceChars * (1 + l.rate / 100));
+      const diff     = expanded - sourceChars;
+      const pctClass = l.rate > 0 ? 'expand' : l.rate < 0 ? 'contract' : 'neutral';
+      const sign     = l.rate >= 0 ? '+' : '';
+      const barPct   = Math.max(0, Math.min(100, 50 + (l.rate / Math.max(1, maxExpand * 2)) * 50));
+      const barColor = l.rate > 20 ? 'var(--warn)' : l.rate > 0 ? 'var(--accent)' : 'var(--success)';
+      const langIdx  = langs.findIndex(x => x.code === l.code);
+
+      return `<tr>
+        <td><span class="lang-name">${l.name}</span><span class="lang-code">${l.code}</span>${l.rtl ? '<span class="note-rtl">RTL</span>' : ''}</td>
+        <td class="char-num">${sourceChars.toLocaleString()}</td>
+        <td class="char-num">${expanded.toLocaleString()}</td>
+        <td class="pct ${pctClass}">${sign}${diff.toLocaleString()}</td>
+        <td><input class="rate-input" type="number" value="${l.rate}" step="1" data-idx="${langIdx}" oninput="updateRate(this)" onblur="saveSettings()"> %</td>
+        <td class="bar-cell">
+          <div class="bar-track">
+            <div class="bar-mid"></div>
+            <div class="bar-fill" style="width:${barPct}%;background:${barColor};margin-left:${l.rate >= 0 ? '50%' : ''};"
+                 ${l.rate < 0 ? `style="width:${50-barPct}%;margin-left:${barPct}%;background:${barColor};"` : ''}></div>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function updateRate(input) {
+    const idx = parseInt(input.dataset.idx);
+    const val = parseFloat(input.value);
+    if (!isNaN(idx) && !isNaN(val)) {
+      langs[idx].rate = val;
+      renderResults();
+    }
+  }
+
+  function copyResults() {
+    const active = langs.filter(l => l.on);
+    if (sourceChars === 0 || active.length === 0) return;
+    const header = 'Language\tCode\tSource chars\tExpanded chars\tChange\tExpansion %';
+    const rows = active.map(l => {
+      const expanded = Math.round(sourceChars * (1 + l.rate / 100));
+      return `${l.name}\t${l.code}\t${sourceChars}\t${expanded}\t${expanded - sourceChars}\t${l.rate >= 0 ? '+' : ''}${l.rate}%`;
+    });
+    navigator.clipboard.writeText([header, ...rows].join('\n')).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = 'Copied!';
+      btn.classList.add('success');
+      setTimeout(() => { btn.textContent = 'Copy as table'; btn.classList.remove('success'); }, 1500);
+    });
+  }
+
+  // localStorage
+  const LS_KEY = 'gpt-string-expansion';
+  function saveSettings() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        langs: langs.map(l => ({ code: l.code, rate: l.rate, on: l.on })),
+        charOverride: document.getElementById('char-override').value,
+      }));
+    } catch(_) {}
+  }
+
+  function loadSettings() {
+    try {
+      const s = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+      if (s.langs) {
+        s.langs.forEach(saved => {
+          const l = langs.find(x => x.code === saved.code);
+          if (l) { l.rate = saved.rate; l.on = saved.on; }
+        });
+      }
+      if (s.charOverride) {
+        document.getElementById('char-override').value = s.charOverride;
+        onOverrideChange();
+      }
+    } catch(_) {}
+  }
+
+  loadSettings();
+  renderChips();
+  renderResults();
+</script>
+</body>
+</html>

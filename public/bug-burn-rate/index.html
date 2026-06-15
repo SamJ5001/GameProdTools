@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bug Burn Rate Calculator — GameProdTools</title>
+  <meta name="description" content="Given open bug count, daily close rate, and target ship date — will you make it? Instant go/no-go readiness signal for game producers and QA leads.">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a; --border: #2e3350;
+      --accent: #4f6ef7; --accent-hover: #6b85ff; --text: #e2e4f0; --muted: #7b82a8;
+      --success: #3ecf8e; --warn: #f5a623; --error: #f66;
+      --radius: 8px; --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); }
+    header { border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; gap: 16px; }
+    .logo { font-weight: 700; font-size: 0.95rem; color: var(--muted); letter-spacing: 0.04em; }
+    .logo span { color: var(--text); }
+    .container { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
+    h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 8px; }
+    .subtitle { color: var(--muted); margin-bottom: 36px; font-size: 0.95rem; }
+
+    .settings {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 20px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-bottom: 28px;
+    }
+    .settings label { font-size: 0.85rem; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+    .settings input[type="number"], .settings select {
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 5px;
+      color: var(--text); padding: 5px 8px; font-size: 0.9rem;
+    }
+    .settings input[type="number"] { width: 64px; text-align: center; }
+    .settings input:focus, .settings select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+    .inputs-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-bottom: 28px;
+    }
+    .input-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px;
+    }
+    .input-card label { display: block; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; margin-bottom: 8px; }
+    .input-card input {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 5px;
+      color: var(--text); padding: 10px 12px; font-size: 1.1rem; font-family: var(--mono);
+      transition: border-color 0.15s;
+    }
+    .input-card input[type="date"] { font-size: 0.95rem; }
+    .input-card input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .input-card .hint { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
+
+    .verdict {
+      border-radius: var(--radius); padding: 20px 24px; margin-bottom: 24px;
+      display: flex; align-items: center; gap: 16px; transition: all 0.2s;
+    }
+    .verdict.go   { background: rgba(62,207,142,0.1); border: 1px solid rgba(62,207,142,0.35); }
+    .verdict.warn { background: rgba(245,166,35,0.1); border: 1px solid rgba(245,166,35,0.35); }
+    .verdict.nogo { background: rgba(255,102,102,0.1); border: 1px solid rgba(255,102,102,0.35); }
+    .verdict.empty { background: var(--surface); border: 1px solid var(--border); }
+    .verdict-icon { font-size: 2rem; line-height: 1; flex-shrink: 0; }
+    .verdict-text h2 { font-size: 1.2rem; font-weight: 700; margin-bottom: 4px; }
+    .verdict-text p  { font-size: 0.875rem; color: var(--muted); line-height: 1.5; }
+    .go   .verdict-text h2 { color: var(--success); }
+    .warn .verdict-text h2 { color: var(--warn); }
+    .nogo .verdict-text h2 { color: var(--error); }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 28px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+    .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; margin-bottom: 6px; }
+    .stat-value { font-size: 1.4rem; font-weight: 700; font-family: var(--mono); line-height: 1; }
+    .stat-value.ok   { color: var(--success); }
+    .stat-value.warn { color: var(--warn); }
+    .stat-value.bad  { color: var(--error); }
+    .stat-sub { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+
+    /* Burn chart */
+    .chart-section { margin-bottom: 32px; }
+    .chart-section h3 { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; margin-bottom: 12px; }
+    .chart { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; overflow-x: auto; }
+    .chart-inner { position: relative; height: 120px; min-width: 300px; }
+    .chart-line { position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: var(--border); }
+    .chart-target-line { position: absolute; bottom: 0; left: 0; right: 0; height: 1px; border-top: 1px dashed rgba(79,110,247,0.4); }
+    svg.burn-chart { width: 100%; height: 100%; overflow: visible; }
+    .chart-labels { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); margin-top: 6px; }
+
+    /* Priority breakdown */
+    .breakdown { margin-bottom: 32px; }
+    .breakdown-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; cursor: pointer; user-select: none; }
+    .breakdown-header h3 { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+    .toggle-btn { font-size: 0.8rem; color: var(--accent); }
+    .breakdown-content { display: none; }
+    .breakdown-content.open { display: block; }
+
+    .prio-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    .prio-table th { text-align: left; color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 10px; border-bottom: 1px solid var(--border); font-weight: 600; }
+    .prio-table td { padding: 0; border-bottom: 1px solid var(--border); }
+    .prio-table tr:last-child td { border-bottom: none; }
+    .prio-cell { padding: 10px 10px; }
+    .prio-input {
+      width: 80px; background: transparent; border: none; color: var(--text);
+      font-family: var(--mono); font-size: 0.875rem; text-align: center;
+      padding: 2px 4px; border-radius: 4px; transition: background 0.1s;
+    }
+    .prio-input:focus { outline: 2px solid var(--accent); background: rgba(79,110,247,0.08); }
+    .prio-badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; }
+    .p1 { background: rgba(255,102,102,0.15); color: var(--error); }
+    .p2 { background: rgba(245,166,35,0.15); color: var(--warn); }
+    .p3 { background: rgba(79,110,247,0.15); color: var(--accent); }
+    .p4 { background: rgba(123,130,168,0.15); color: var(--muted); }
+
+    hr { border: none; border-top: 1px solid var(--border); margin: 48px 0 36px; }
+    h2.section { font-size: 1.05rem; font-weight: 600; margin-bottom: 16px; }
+    .prose p { color: var(--muted); font-size: 0.9rem; margin-bottom: 12px; }
+    code { font-family: var(--mono); background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 0.85em; }
+    footer { border-top: 1px solid var(--border); padding: 24px; text-align: center; color: var(--muted); font-size: 0.8rem; }
+
+    @media (max-width: 600px) {
+      .inputs-grid { grid-template-columns: 1fr 1fr; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="logo">Game<span>Prod</span>Tools</span>
+  <a href="/" style="font-size:0.85rem;color:var(--muted);">← All tools</a>
+</header>
+
+<div class="container">
+  <h1>Bug Burn Rate Calculator</h1>
+  <p class="subtitle">Enter your current open bug count, daily close rate, and target ship date to get an instant go/no-go signal.</p>
+
+  <div class="settings">
+    <label>Working days/week <input type="number" id="workDays" value="5" min="1" max="7" inputmode="numeric"></label>
+    <label>Target open bugs at ship <input type="number" id="targetBugs" value="0" min="0" inputmode="numeric"></label>
+  </div>
+
+  <div class="inputs-grid">
+    <div class="input-card">
+      <label>Open bugs today</label>
+      <input type="number" id="openBugs" value="" placeholder="e.g. 240" min="0" inputmode="numeric">
+      <div class="hint">Total across all priorities</div>
+    </div>
+    <div class="input-card">
+      <label>Bugs closed per day</label>
+      <input type="number" id="closeRate" value="" placeholder="e.g. 12" min="0" step="0.1" inputmode="decimal">
+      <div class="hint">7-day rolling average works well</div>
+    </div>
+    <div class="input-card">
+      <label>Target ship date</label>
+      <input type="date" id="shipDate">
+      <div class="hint">When you need to be at target</div>
+    </div>
+    <div class="input-card">
+      <label>New bugs per day</label>
+      <input type="number" id="newRate" value="0" placeholder="0" min="0" step="0.1" inputmode="decimal">
+      <div class="hint">Net inflow (optional)</div>
+    </div>
+  </div>
+
+  <div class="verdict empty" id="verdict">
+    <div class="verdict-icon">📊</div>
+    <div class="verdict-text">
+      <h2>Enter your data above</h2>
+      <p>Fill in open bugs, daily close rate, and ship date to get your go/no-go signal.</p>
+    </div>
+  </div>
+
+  <div class="stats-grid" id="stats-grid" style="display:none"></div>
+
+  <div class="chart-section" id="chart-section" style="display:none">
+    <h3>Burn down projection</h3>
+    <div class="chart">
+      <div class="chart-inner">
+        <svg class="burn-chart" id="burn-svg" viewBox="0 0 600 120" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="chart-labels" id="chart-labels"></div>
+    </div>
+  </div>
+
+  <div class="breakdown">
+    <div class="breakdown-header" onclick="toggleBreakdown()">
+      <h3>Priority breakdown <span style="color:var(--muted);font-size:0.85em;font-weight:400;">(optional)</span></h3>
+      <span class="toggle-btn" id="toggle-label">Show</span>
+    </div>
+    <div class="breakdown-content" id="breakdown-content">
+      <table class="prio-table">
+        <thead>
+          <tr>
+            <th>Priority</th>
+            <th>Open</th>
+            <th>Close rate / day</th>
+            <th>Days to zero</th>
+          </tr>
+        </thead>
+        <tbody id="prio-tbody">
+          <tr>
+            <td class="prio-cell"><span class="prio-badge p1">P1</span></td>
+            <td><input class="prio-input" type="number" id="p1-open" placeholder="0" min="0" inputmode="numeric" oninput="calcBreakdown()"></td>
+            <td><input class="prio-input" type="number" id="p1-rate" placeholder="0" min="0" step="0.1" inputmode="decimal" oninput="calcBreakdown()"></td>
+            <td class="prio-cell" id="p1-days" style="font-family:var(--mono);color:var(--muted);">—</td>
+          </tr>
+          <tr>
+            <td class="prio-cell"><span class="prio-badge p2">P2</span></td>
+            <td><input class="prio-input" type="number" id="p2-open" placeholder="0" min="0" inputmode="numeric" oninput="calcBreakdown()"></td>
+            <td><input class="prio-input" type="number" id="p2-rate" placeholder="0" min="0" step="0.1" inputmode="decimal" oninput="calcBreakdown()"></td>
+            <td class="prio-cell" id="p2-days" style="font-family:var(--mono);color:var(--muted);">—</td>
+          </tr>
+          <tr>
+            <td class="prio-cell"><span class="prio-badge p3">P3</span></td>
+            <td><input class="prio-input" type="number" id="p3-open" placeholder="0" min="0" inputmode="numeric" oninput="calcBreakdown()"></td>
+            <td><input class="prio-input" type="number" id="p3-rate" placeholder="0" min="0" step="0.1" inputmode="decimal" oninput="calcBreakdown()"></td>
+            <td class="prio-cell" id="p3-days" style="font-family:var(--mono);color:var(--muted);">—</td>
+          </tr>
+          <tr>
+            <td class="prio-cell"><span class="prio-badge p4">P4</span></td>
+            <td><input class="prio-input" type="number" id="p4-open" placeholder="0" min="0" inputmode="numeric" oninput="calcBreakdown()"></td>
+            <td><input class="prio-input" type="number" id="p4-rate" placeholder="0" min="0" step="0.1" inputmode="decimal" oninput="calcBreakdown()"></td>
+            <td class="prio-cell" id="p4-days" style="font-family:var(--mono);color:var(--muted);">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <hr>
+  <h2 class="section">How to use this</h2>
+  <div class="prose">
+    <p><strong>Open bugs today</strong>: your total verified open bug count right now. <strong>Bugs closed per day</strong>: how many your team is averaging — the trailing 7-day average is more reliable than today's number. <strong>New bugs per day</strong>: if your inflow is non-zero (common in alpha), include it to get a net burn rate.</p>
+    <p>The projection assumes a constant daily rate across working days. Real projects spike and slow, so treat this as a directional signal, not a guarantee. If you're showing amber, look at whether your close rate is accelerating; if red, you probably need to triage scope or add QA resource.</p>
+    <p>The <strong>priority breakdown</strong> is optional — fill it in if you want to see which priority tier is your bottleneck.</p>
+  </div>
+</div>
+
+<footer>GameProdTools — free tools for game producers and project managers. No login, no tracking, no nonsense.</footer>
+
+<script>
+  const LS_KEY = 'gpt-bug-burn';
+
+  function workingDaysBetween(start, end, daysPerWeek) {
+    if (end <= start) return 0;
+    let count = 0;
+    const cur = new Date(start);
+    while (cur < end) {
+      const dow = cur.getDay();
+      if (daysPerWeek >= 7) {
+        count++;
+      } else {
+        // Mon-Fri for 5; Mon-Sat for 6; adjust for custom
+        if (daysPerWeek === 5 && dow !== 0 && dow !== 6) count++;
+        else if (daysPerWeek === 6 && dow !== 0) count++;
+        else if (daysPerWeek <= 4) {
+          if (dow >= 1 && dow <= daysPerWeek) count++;
+        }
+      }
+      cur.setDate(cur.getDate() + 1);
+    }
+    return count;
+  }
+
+  function calc() {
+    const open     = parseFloat(document.getElementById('openBugs').value);
+    const closeR   = parseFloat(document.getElementById('closeRate').value);
+    const newR     = parseFloat(document.getElementById('newRate').value) || 0;
+    const shipStr  = document.getElementById('shipDate').value;
+    const target   = parseFloat(document.getElementById('targetBugs').value) || 0;
+    const workDays = parseInt(document.getElementById('workDays').value) || 5;
+
+    const verdict  = document.getElementById('verdict');
+    const statsEl  = document.getElementById('stats-grid');
+    const chartEl  = document.getElementById('chart-section');
+
+    if (isNaN(open) || isNaN(closeR) || !shipStr) {
+      verdict.className = 'verdict empty';
+      verdict.innerHTML = `<div class="verdict-icon">📊</div><div class="verdict-text"><h2>Enter your data above</h2><p>Fill in open bugs, daily close rate, and ship date to get your go/no-go signal.</p></div>`;
+      statsEl.style.display = 'none';
+      chartEl.style.display = 'none';
+      return;
+    }
+
+    const today    = new Date(); today.setHours(0,0,0,0);
+    const ship     = new Date(shipStr + 'T00:00:00');
+    const wdLeft   = workingDaysBetween(today, ship, workDays);
+    const netRate  = closeR - newR;
+    const projected = Math.max(0, open - netRate * wdLeft);
+    const requiredRate = wdLeft > 0 ? (open - target) / wdLeft : Infinity;
+    const daysToTarget = netRate > 0 ? Math.ceil((open - target) / netRate) : Infinity;
+
+    // Verdict
+    let cls, icon, title, detail;
+    if (wdLeft <= 0) {
+      cls = 'nogo'; icon = '🚫';
+      title = 'Ship date has passed';
+      detail = 'Update your target date.';
+    } else if (projected <= target) {
+      const buffer = Math.round(((target - projected) / Math.max(1, open - target)) * 100);
+      cls = 'go'; icon = '✅';
+      title = 'On track — GO';
+      detail = `Projected to reach ${Math.round(projected)} open bugs by ship date. ${wdLeft} working days remaining.`;
+    } else if (projected <= target * 1.5 + 20) {
+      cls = 'warn'; icon = '⚠️';
+      title = 'Marginal — monitor closely';
+      detail = `Projected ${Math.round(projected)} open bugs at ship. Need ${requiredRate.toFixed(1)} closes/day to hit target of ${target}.`;
+    } else {
+      cls = 'nogo'; icon = '❌';
+      title = 'Off track — NO GO';
+      detail = `Projected ${Math.round(projected)} open bugs at ship. Need ${requiredRate.toFixed(1)}/day vs current ${closeR}/day.`;
+    }
+
+    verdict.className = `verdict ${cls}`;
+    verdict.innerHTML = `<div class="verdict-icon">${icon}</div><div class="verdict-text"><h2>${title}</h2><p>${detail}</p></div>`;
+
+    // Stats
+    const daysClass = daysToTarget === Infinity ? 'bad' : daysToTarget <= wdLeft ? 'ok' : 'bad';
+    const projClass = projected <= target ? 'ok' : projected <= target + 20 ? 'warn' : 'bad';
+    statsEl.style.display = 'grid';
+    statsEl.innerHTML = `
+      <div class="stat-card"><div class="stat-label">Working days left</div><div class="stat-value">${wdLeft}</div><div class="stat-sub">until ${ship.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div></div>
+      <div class="stat-card"><div class="stat-label">Projected at ship</div><div class="stat-value ${projClass}">${Math.round(projected)}</div><div class="stat-sub">open bugs (target: ${target})</div></div>
+      <div class="stat-card"><div class="stat-label">Required rate</div><div class="stat-value ${daysClass}">${requiredRate === Infinity ? '∞' : requiredRate.toFixed(1)}</div><div class="stat-sub">closes/day needed</div></div>
+      <div class="stat-card"><div class="stat-label">Days to target</div><div class="stat-value ${daysClass}">${daysToTarget === Infinity ? '∞' : daysToTarget}</div><div class="stat-sub">at current rate</div></div>
+    `;
+
+    // Chart
+    chartEl.style.display = 'block';
+    drawChart(open, netRate, wdLeft, target, ship);
+
+    saveSettings();
+  }
+
+  function drawChart(open, netRate, wdLeft, target, ship) {
+    const points = [];
+    const maxDays = Math.max(wdLeft, Math.ceil((open - target) / Math.max(0.01, netRate)));
+    const showDays = Math.min(maxDays + 5, wdLeft + 30, 120);
+    const maxBugs = open;
+
+    for (let d = 0; d <= showDays; d++) {
+      const bugs = Math.max(0, open - netRate * d);
+      points.push({ d, bugs });
+      if (bugs <= 0) break;
+    }
+
+    const W = 600, H = 120;
+    const toX = d => (d / showDays) * W;
+    const toY = b => H - (b / Math.max(1, maxBugs)) * H;
+
+    const polyPts = points.map(p => `${toX(p.d).toFixed(1)},${toY(p.bugs).toFixed(1)}`).join(' ');
+    const targetY = toY(target).toFixed(1);
+    const shipX   = toX(wdLeft).toFixed(1);
+
+    document.getElementById('burn-svg').innerHTML = `
+      <defs>
+        <linearGradient id="burnGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#4f6ef7" stop-opacity="0.25"/>
+          <stop offset="100%" stop-color="#4f6ef7" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <polygon points="${polyPts} ${toX(points[points.length-1].d)},${H} 0,${H}" fill="url(#burnGrad)"/>
+      <polyline points="${polyPts}" fill="none" stroke="#4f6ef7" stroke-width="2" stroke-linejoin="round"/>
+      <line x1="0" y1="${targetY}" x2="${W}" y2="${targetY}" stroke="#3ecf8e" stroke-width="1" stroke-dasharray="4,4" opacity="0.6"/>
+      <line x1="${shipX}" y1="0" x2="${shipX}" y2="${H}" stroke="#f5a623" stroke-width="1.5" stroke-dasharray="4,4" opacity="0.8"/>
+    `;
+
+    const labels = document.getElementById('chart-labels');
+    labels.innerHTML = `<span>Today</span><span style="color:var(--warn)">▲ Ship date</span><span>${showDays}d</span>`;
+  }
+
+  function calcBreakdown() {
+    ['p1','p2','p3','p4'].forEach(p => {
+      const open = parseFloat(document.getElementById(`${p}-open`).value) || 0;
+      const rate = parseFloat(document.getElementById(`${p}-rate`).value) || 0;
+      const el = document.getElementById(`${p}-days`);
+      if (open <= 0) { el.textContent = '—'; return; }
+      if (rate <= 0) { el.textContent = '∞'; el.style.color = 'var(--error)'; return; }
+      const days = Math.ceil(open / rate);
+      el.textContent = days + 'd';
+      el.style.color = days > 60 ? 'var(--error)' : days > 30 ? 'var(--warn)' : 'var(--success)';
+    });
+  }
+
+  function toggleBreakdown() {
+    const content = document.getElementById('breakdown-content');
+    const label   = document.getElementById('toggle-label');
+    const open    = content.classList.toggle('open');
+    label.textContent = open ? 'Hide' : 'Show';
+  }
+
+  // localStorage
+  function saveSettings() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        openBugs:  document.getElementById('openBugs').value,
+        closeRate: document.getElementById('closeRate').value,
+        newRate:   document.getElementById('newRate').value,
+        shipDate:  document.getElementById('shipDate').value,
+        targetBugs:document.getElementById('targetBugs').value,
+        workDays:  document.getElementById('workDays').value,
+      }));
+    } catch(_) {}
+  }
+
+  function loadSettings() {
+    try {
+      const s = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+      if (s.openBugs)   document.getElementById('openBugs').value   = s.openBugs;
+      if (s.closeRate)  document.getElementById('closeRate').value  = s.closeRate;
+      if (s.newRate)    document.getElementById('newRate').value    = s.newRate;
+      if (s.shipDate)   document.getElementById('shipDate').value   = s.shipDate;
+      if (s.targetBugs) document.getElementById('targetBugs').value = s.targetBugs;
+      if (s.workDays)   document.getElementById('workDays').value   = s.workDays;
+    } catch(_) {}
+  }
+
+  ['openBugs','closeRate','newRate','shipDate','targetBugs','workDays'].forEach(id =>
+    document.getElementById(id).addEventListener('input', calc)
+  );
+
+  loadSettings();
+  calc();
+</script>
+</body>
+</html>
