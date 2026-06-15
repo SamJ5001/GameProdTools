@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jira Time Format Converter — GameProdTools</title>
+  <meta name="description" content="Convert Jira time format (1w 2d 3h 30m) to total hours, minutes, or decimal days. Supports bulk conversion and reverse lookup. Free tool for producers and project managers.">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3350;
+      --accent: #4f6ef7;
+      --accent-hover: #6b85ff;
+      --text: #e2e4f0;
+      --muted: #7b82a8;
+      --success: #3ecf8e;
+      --error: #f66;
+      --radius: 8px;
+      --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    header .logo { font-weight: 700; font-size: 0.95rem; color: var(--muted); letter-spacing: 0.04em; }
+    header .logo span { color: var(--text); }
+
+    .container { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
+
+    h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 8px; }
+    .subtitle { color: var(--muted); margin-bottom: 36px; font-size: 0.95rem; }
+
+    .settings {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex;
+      gap: 28px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .settings label { font-size: 0.85rem; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+    .settings input[type="number"] {
+      width: 60px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--text);
+      padding: 5px 8px;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+    .settings input[type="number"]:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .settings-note { font-size: 0.78rem; color: var(--muted); margin-left: auto; }
+
+    .tabs {
+      display: flex;
+      gap: 2px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 4px;
+      margin-bottom: 24px;
+      width: fit-content;
+    }
+    .tab {
+      padding: 8px 20px;
+      border-radius: 5px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      transition: all 0.15s;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { background: var(--accent); color: #fff; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .converter {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .field-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    textarea {
+      width: 100%;
+      height: 200px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      padding: 14px;
+      resize: vertical;
+      line-height: 1.7;
+      transition: border-color 0.15s;
+    }
+    textarea:focus { outline: none; border-color: var(--accent); }
+    textarea::placeholder { color: var(--muted); }
+    textarea[readonly] { cursor: default; background: var(--surface2); }
+
+    .arrow-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding-top: 32px;
+      gap: 12px;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      padding: 10px 20px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn.secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.success { background: var(--success); color: #0f1117; }
+
+    .output-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .format-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .chip {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 3px 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip:hover, .chip.active { border-color: var(--accent); color: var(--accent); background: rgba(79,110,247,0.08); }
+
+    .arrow-icon { color: var(--muted); font-size: 1.4rem; line-height: 1; }
+
+    .error-msg { color: var(--error); font-size: 0.8rem; margin-top: 6px; min-height: 18px; }
+
+    hr { border: none; border-top: 1px solid var(--border); margin: 56px 0 40px; }
+
+    h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; }
+    h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 10px; color: var(--text); }
+
+    .prose p { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
+    .prose ul { color: var(--muted); font-size: 0.9rem; padding-left: 20px; margin-bottom: 14px; }
+    .prose li { margin-bottom: 6px; }
+    code { font-family: var(--mono); background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 0.85em; color: var(--text); }
+
+    .faq { display: flex; flex-direction: column; gap: 20px; }
+    .faq-item { }
+    .faq-item h3 { color: var(--text); }
+    .faq-item p { color: var(--muted); font-size: 0.9rem; }
+
+    .ref-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; margin-top: 8px; }
+    .ref-table th { text-align: left; color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    .ref-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--text); font-family: var(--mono); }
+    .ref-table tr:last-child td { border-bottom: none; }
+    .ref-table td:first-child { color: var(--accent); }
+
+    footer { border-top: 1px solid var(--border); padding: 24px; text-align: center; color: var(--muted); font-size: 0.8rem; }
+
+    @media (max-width: 600px) {
+      .converter { grid-template-columns: 1fr; }
+      .arrow-col { flex-direction: row; padding-top: 0; }
+      .arrow-icon { transform: rotate(90deg); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="logo">Game<span>Prod</span>Tools</span>
+  <a href="/" style="font-size:0.85rem;color:var(--muted);">← All tools</a>
+</header>
+
+<div class="container">
+  <h1>Jira Time Format Converter</h1>
+  <p class="subtitle">Convert Jira's time notation (<code>1w 2d 3h 30m</code>) to hours, decimal days, or minutes — and back. Paste a full column of values to convert in bulk.</p>
+
+  <div class="settings">
+    <label>
+      Hours per day
+      <input type="number" id="hoursPerDay" value="8" min="1" max="24">
+    </label>
+    <label>
+      Days per week
+      <input type="number" id="daysPerWeek" value="5" min="1" max="7">
+    </label>
+    <span class="settings-note">Match your Jira project settings</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('toHours', this)">Jira → Hours</button>
+    <button class="tab" onclick="switchTab('toJira', this)">Hours → Jira</button>
+  </div>
+
+  <!-- Panel: Jira → Hours -->
+  <div class="panel active" id="panel-toHours">
+    <div class="converter">
+      <div>
+        <div class="field-label">Jira time values</div>
+        <textarea id="input-toHours" placeholder="1w 2d 3h 30m&#10;3d 4h&#10;2w&#10;45m&#10;1w2d3h"></textarea>
+        <div class="error-msg" id="error-toHours"></div>
+      </div>
+      <div class="arrow-col">
+        <span class="arrow-icon">→</span>
+        <button class="btn" onclick="convertToHours()">Convert</button>
+      </div>
+      <div>
+        <div class="field-label">Output format</div>
+        <div class="format-chips">
+          <span class="chip active" data-format="hours" onclick="selectFormat(this, 'toHours')">Hours (decimal)</span>
+          <span class="chip" data-format="minutes" onclick="selectFormat(this, 'toHours')">Minutes</span>
+          <span class="chip" data-format="days" onclick="selectFormat(this, 'toHours')">Days (decimal)</span>
+          <span class="chip" data-format="breakdown" onclick="selectFormat(this, 'toHours')">Full breakdown</span>
+        </div>
+        <textarea id="output-toHours" readonly placeholder="Results will appear here…"></textarea>
+        <div class="output-actions">
+          <button class="btn secondary" onclick="copyOutput('toHours')">Copy output</button>
+          <button class="btn secondary" onclick="clearAll('toHours')">Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel: Hours → Jira -->
+  <div class="panel" id="panel-toJira">
+    <div class="converter">
+      <div>
+        <div class="field-label">Hours (decimal or integer)</div>
+        <textarea id="input-toJira" placeholder="13.5&#10;40&#10;8.25&#10;0.5&#10;120"></textarea>
+        <div class="error-msg" id="error-toJira"></div>
+      </div>
+      <div class="arrow-col">
+        <span class="arrow-icon">→</span>
+        <button class="btn" onclick="convertToJira()">Convert</button>
+      </div>
+      <div>
+        <div class="field-label">Jira time format</div>
+        <textarea id="output-toJira" readonly placeholder="Results will appear here…"></textarea>
+        <div class="output-actions">
+          <button class="btn secondary" onclick="copyOutput('toJira')">Copy output</button>
+          <button class="btn secondary" onclick="clearAll('toJira')">Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+
+  <div class="prose" style="margin-bottom:40px;">
+    <h2>How to use</h2>
+    <p>Paste one Jira time value per line into the input box and click Convert. You can paste directly from a Jira column, spreadsheet cell, or anywhere else — the converter handles it line by line and outputs a matching list you can paste straight back in.</p>
+    <p>The <strong>Hours per day</strong> and <strong>Days per week</strong> settings should match your Jira project configuration. The defaults (8h/day, 5d/week) are Jira's own defaults. If your team uses 7.5h days, change it once and all conversions update.</p>
+    <p>For <strong>bulk conversion</strong>, paste an entire spreadsheet column of Jira values. Each line is converted independently and the output preserves the same line order, so you can paste results back into a spreadsheet without realigning.</p>
+  </div>
+
+  <h2 style="margin-bottom:20px;">Format reference</h2>
+  <table class="ref-table">
+    <thead>
+      <tr><th>Unit</th><th>Meaning</th><th>Default value</th><th>Example</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>w</td><td>Weeks</td><td>5 days</td><td><code>2w</code> = 80h</td></tr>
+      <tr><td>d</td><td>Days</td><td>8 hours</td><td><code>3d</code> = 24h</td></tr>
+      <tr><td>h</td><td>Hours</td><td>60 minutes</td><td><code>4h</code> = 4h</td></tr>
+      <tr><td>m</td><td>Minutes</td><td>—</td><td><code>30m</code> = 0.5h</td></tr>
+    </tbody>
+  </table>
+
+  <hr>
+
+  <h2 style="margin-bottom:24px;">Frequently asked questions</h2>
+  <div class="faq">
+    <div class="faq-item">
+      <h3>Why does Jira use this time format?</h3>
+      <p>Jira's time tracking uses weeks, days, hours, and minutes rather than decimal hours because it maps to how people think about project schedules. A sprint is measured in days and weeks, not 37.5-hour blocks. The downside is that it's not directly comparable to decimal hours used in spreadsheets, timesheets, or other tools — which is what this converter is for.</p>
+    </div>
+    <div class="faq-item">
+      <h3>Can I change what "1d" means?</h3>
+      <p>Yes — use the <strong>Hours per day</strong> setting at the top of the page. In Jira, this is configured per-project under Project Settings → Time Tracking. Common values are 8h (default), 7.5h, or 7h depending on your organisation's working day.</p>
+    </div>
+    <div class="faq-item">
+      <h3>Does the converter handle spaces between units?</h3>
+      <p>Yes. <code>1w2d3h30m</code>, <code>1w 2d 3h 30m</code>, and <code>1w  2d</code> are all handled identically. Units can be upper or lower case.</p>
+    </div>
+    <div class="faq-item">
+      <h3>How do I convert a whole Jira column?</h3>
+      <p>In Jira or your spreadsheet, select the time-logged column and copy it. Paste directly into the input box — each row lands on its own line. Click Convert and the output matches the same row order, ready to paste back.</p>
+    </div>
+    <div class="faq-item">
+      <h3>What happens with partial values like 1.5d?</h3>
+      <p>Decimal values are supported: <code>1.5d</code> is treated as 12 hours (at 8h/day default). Jira itself doesn't always display decimal units, but this converter handles them correctly on input.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>GameProdTools — free tools for game producers and project managers. No login, no tracking, no nonsense.</p>
+</footer>
+
+<script>
+  let currentFormat = { toHours: 'hours' };
+
+  function getSettings() {
+    return {
+      hoursPerDay: parseFloat(document.getElementById('hoursPerDay').value) || 8,
+      daysPerWeek: parseFloat(document.getElementById('daysPerWeek').value) || 5,
+    };
+  }
+
+  function parseJiraTime(str, { hoursPerDay, daysPerWeek }) {
+    const regex = /(\d+(?:\.\d+)?)\s*([wdhm])/gi;
+    let totalMinutes = 0;
+    let matched = false;
+    let match;
+    while ((match = regex.exec(str)) !== null) {
+      matched = true;
+      const val = parseFloat(match[1]);
+      const unit = match[2].toLowerCase();
+      if (unit === 'w') totalMinutes += val * daysPerWeek * hoursPerDay * 60;
+      else if (unit === 'd') totalMinutes += val * hoursPerDay * 60;
+      else if (unit === 'h') totalMinutes += val * 60;
+      else if (unit === 'm') totalMinutes += val;
+    }
+    if (!matched) return null;
+    return totalMinutes;
+  }
+
+  function minutesToJiraStr(totalMinutes, { hoursPerDay, daysPerWeek }) {
+    const minsPerHour = 60;
+    const minsPerDay = hoursPerDay * minsPerHour;
+    const minsPerWeek = daysPerWeek * minsPerDay;
+
+    let rem = Math.round(totalMinutes);
+    const weeks = Math.floor(rem / minsPerWeek); rem -= weeks * minsPerWeek;
+    const days  = Math.floor(rem / minsPerDay);  rem -= days  * minsPerDay;
+    const hours = Math.floor(rem / minsPerHour); rem -= hours * minsPerHour;
+    const mins  = rem;
+
+    const parts = [];
+    if (weeks) parts.push(`${weeks}w`);
+    if (days)  parts.push(`${days}d`);
+    if (hours) parts.push(`${hours}h`);
+    if (mins)  parts.push(`${mins}m`);
+    return parts.length ? parts.join(' ') : '0m';
+  }
+
+  function formatMinutes(totalMinutes, format, settings) {
+    if (format === 'hours')     return (totalMinutes / 60).toFixed(2) + 'h';
+    if (format === 'minutes')   return Math.round(totalMinutes) + 'm';
+    if (format === 'days')      return (totalMinutes / 60 / settings.hoursPerDay).toFixed(2) + 'd';
+    if (format === 'breakdown') return minutesToJiraStr(totalMinutes, settings);
+    return '';
+  }
+
+  function convertToHours() {
+    const raw = document.getElementById('input-toHours').value;
+    const errEl = document.getElementById('error-toHours');
+    const outEl = document.getElementById('output-toHours');
+    const settings = getSettings();
+    const format = currentFormat.toHours;
+
+    const lines = raw.split('\n');
+    const results = [];
+    let hadError = false;
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) { results.push(''); continue; }
+      const mins = parseJiraTime(trimmed, settings);
+      if (mins === null) {
+        results.push(`⚠ couldn't parse: "${trimmed}"`);
+        hadError = true;
+      } else {
+        results.push(formatMinutes(mins, format, settings));
+      }
+    }
+
+    outEl.value = results.join('\n');
+    errEl.textContent = hadError ? 'Some lines could not be parsed — check they use w/d/h/m units.' : '';
+  }
+
+  function convertToJira() {
+    const raw = document.getElementById('input-toJira').value;
+    const errEl = document.getElementById('error-toJira');
+    const outEl = document.getElementById('output-toJira');
+    const settings = getSettings();
+
+    const lines = raw.split('\n');
+    const results = [];
+    let hadError = false;
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) { results.push(''); continue; }
+      const hours = parseFloat(trimmed);
+      if (isNaN(hours) || hours < 0) {
+        results.push(`⚠ not a valid number: "${trimmed}"`);
+        hadError = true;
+      } else {
+        results.push(minutesToJiraStr(hours * 60, settings));
+      }
+    }
+
+    outEl.value = results.join('\n');
+    errEl.textContent = hadError ? 'Some lines could not be parsed — enter plain numbers (e.g. 13.5).' : '';
+  }
+
+  function selectFormat(el, panel) {
+    document.querySelectorAll(`#panel-${panel} .chip`).forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    currentFormat[panel] = el.dataset.format;
+  }
+
+  function copyOutput(panel) {
+    const el = document.getElementById(`output-${panel}`);
+    if (!el.value) return;
+    navigator.clipboard.writeText(el.value).then(() => {
+      const btns = el.parentElement.querySelectorAll('.btn.secondary');
+      const copyBtn = btns[0];
+      const orig = copyBtn.textContent;
+      copyBtn.textContent = 'Copied!';
+      copyBtn.classList.add('success');
+      setTimeout(() => { copyBtn.textContent = orig; copyBtn.classList.remove('success'); }, 1500);
+    });
+  }
+
+  function clearAll(panel) {
+    document.getElementById(`input-${panel}`).value = '';
+    document.getElementById(`output-${panel}`).value = '';
+    document.getElementById(`error-${panel}`).textContent = '';
+  }
+
+  function switchTab(panel, btn) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`panel-${panel}`).classList.add('active');
+  }
+
+  // Allow Enter-to-convert in single-line-ish usage, but don't block multiline
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      const active = document.querySelector('.panel.active');
+      if (active.id === 'panel-toHours') convertToHours();
+      else convertToJira();
+    }
+  });
+</script>
+
+</body>
+</html>
